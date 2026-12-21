@@ -9,9 +9,8 @@ const MAX_KACHELN = 600;              // nur was angesehen wurde, älteste flieg
 const GEDULD = 4000;                  // ms, dann nimmt er bei lahmem Netz die Kopie
 
 // Ohne diese Dateien startet die App offline nicht.
-const PFLICHT = ['./', 'index.html', 'style.css', 'app.js', 'dienste.js', 'strecke.js', 'auto45.brf', 'manifest.webmanifest', 'icon.svg', 'icon.png'];
-// Module der Ausbaustufe 2: mitnehmen, wenn es sie gibt
-const DAZU = ['speicher.js', 'gps.js', 'ansagen.js', 'pruefung.js', 'fahrzeuge.js', 'reichweite.js', 'karte.js', 'fahrzeugsymbol.js'];
+const PFLICHT = ['./', 'index.html', 'style.css', 'app.js', 'oberflaeche.js', 'karte.js', 'fahrzeugsymbol.js', 'fahrt.js', 'dienste.js', 'strecke.js', 'pruefung.js',
+  'gps.js', 'ansagen.js', 'fahrzeuge.js', 'reichweite.js', 'speicher.js', 'auto45.brf', 'manifest.webmanifest', 'icon.svg', 'icon.png'];
 const FREMD = ['https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css'];
 const KARTE = 'https://tiles.openfreemap.org';
 
@@ -29,7 +28,6 @@ async function lade(url, ablage) {
 self.addEventListener('install', e => e.waitUntil((async () => {
   const ablage = await caches.open(APP);
   await Promise.all([...PFLICHT.map(d => new URL(d, basis).href), ...FREMD].map(u => lade(u, ablage)));
-  await Promise.allSettled(DAZU.map(d => lade(new URL(d, basis).href, ablage)));
   await self.skipWaiting();
 })()));
 

@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-licht="tag">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <title>45er Navi</title>
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3ef">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1f21">
+<meta name="theme-color" content="#eceeef">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,50 +17,220 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-ansicht="planen">
+<body data-ansicht="start">
+<svg width="0" height="0" hidden aria-hidden="true">
+  <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
+  <symbol id="i-haus" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10M10.5 20v-5h3v5"/></symbol>
+  <symbol id="i-schule" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5L12 14zM6 11.5V17c3.5 2.6 8.500 2.600 12 0v-5.500M22 9.500V15"/></symbol>
+  <symbol id="i-stern" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/></symbol>
+  <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.200l3.500 2"/></symbol>
+  <symbol id="i-ort" viewBox="0 0 24 24"><path d="M12 21.500c-4.500-5.500-6.500-8.700-6.500-11.800a6.500 6.500 0 0 1 13 0c0 3.100-2 6.300-6.500 11.800z"/><circle cx="12" cy="9.700" r="2.300"/></symbol>
+  <symbol id="i-mitte" viewBox="0 0 24 24"><path d="M20.500 3.500 3.500 10.700l7.200 2.600 2.600 7.200z"/></symbol>
+  <symbol id="i-regler" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.700"/><circle cx="9" cy="17" r="2.700"/></symbol>
+  <symbol id="i-zu" viewBox="0 0 24 24"><path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-ton" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l5 4.500V5l-5 4.500zM16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-stumm" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l5 4.500V5l-5 4.500zM16.500 9.500l5 5M21.500 9.500l-5 5"/></symbol>
+  <symbol id="i-sperre" viewBox="0 0 24 24"><path d="M3 7h18v6H3zM6 13v7M18 13v7M7.500 13l3.500-6M13.500 13l3.500-6"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M8.500 4.500 4 9l4.500 4.500M4 9h10.500a5.200 5.200 0 0 1 0 10.500H8"/></symbol>
+  <symbol id="i-weiter" viewBox="0 0 24 24"><path d="m9 5.500 6.500 6.500L9 18.500"/></symbol>
+  <symbol id="i-ja" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.300 12.300 3.200 3.200 6.200-6.800" class="innen"/></symbol>
+  <symbol id="i-knapp" viewBox="0 0 24 24"><path d="M12 2.500 23 21.500H1z" fill="currentColor" stroke="none"/><path d="M12 9v5.500M12 17.600v.3" class="innen"/></symbol>
+  <symbol id="i-nein" viewBox="0 0 24 24"><path d="M7.700 1.500h8.600l6.200 6.200v8.600l-6.200 6.200H7.700l-6.200-6.200V7.700z" fill="currentColor" stroke="none"/><path d="m8.300 8.300 7.400 7.400M15.700 8.300l-7.400 7.400" class="innen"/></symbol>
+  <symbol id="i-frage" viewBox="0 0 24 24"><rect x="1.500" y="1.500" width="21" height="21" rx="4" fill="currentColor" stroke="none"/><path d="M8.800 9.300a3.200 3.200 0 1 1 4.600 2.900c-1 .5-1.400 1.100-1.400 2.200M12 17.600v.3" class="innen"/></symbol>
+</svg>
+
 <div id="karte" aria-label="Karte"></div>
 
-<section id="schild" aria-live="polite">
+<!-- Start und Planung: oben -->
+<button id="akku" class="platte" type="button" aria-label="Akkustand und Reichweite"><span id="akku-saeule" aria-hidden="true"><i></i></span><span id="akku-text"></span></button>
+<button id="zahnrad" class="knopf" type="button" aria-label="Einstellungen"><svg><use href="#i-regler"/></svg></button>
+
+<div id="werkzeug">
+  <button id="kompass" class="knopf" type="button" aria-label="Kartenausrichtung"><svg viewBox="0 0 24 24"><path d="M12 2.500 16 12H8z" class="nord"/><path d="M12 21.500 8 12h8z" class="sued"/></svg></button>
+  <button id="sperren" class="knopf" type="button" aria-label="Straße voraus als gesperrt melden"><svg><use href="#i-sperre"/></svg></button>
+  <button id="mitte" class="knopf" type="button" aria-label="Zu meinem Standort"><svg><use href="#i-mitte"/></svg></button>
+</div>
+<button id="zentrieren" type="button"><svg><use href="#i-mitte"/></svg>Zurück zum Auto</button>
+
+<!-- Fahrt -->
+<section id="schild" aria-label="Nächste Anweisung">
   <svg id="pfeil" viewBox="0 0 48 48" aria-hidden="true"></svg>
-  <div><p id="entfernung"></p><p id="anweisung"></p></div>
+  <div id="schildtext"><p id="entfernung"></p><p id="anweisung"></p><p id="strassenname" hidden></p></div>
+  <p id="danach" hidden><span>danach</span><svg id="danachpfeil" viewBox="0 0 48 48" aria-hidden="true"></svg><span id="danachtext"></span></p>
+</section>
+<div id="lagen">
+  <p id="lage" role="status" hidden></p>
+  <button id="simulation" type="button" hidden></button>
+</div>
+<div id="tempogruppe">
+  <div id="limit" role="img" hidden></div>
+  <div id="tacho"><b id="tempo">–</b><span id="tempoeinheit">km/h</span></div>
+</div>
+<section id="fahrleiste" aria-label="Fahrt">
+  <dl>
+    <div><dd id="f-ankunft"></dd><dt>Ankunft</dt></div>
+    <div><dd id="f-zeit"></dd><dt>noch</dt></div>
+    <div><dd id="f-km"></dd><dt>km</dt></div>
+    <div id="f-reichweite"><dd><svg><use href="#i-frage"/></svg><span></span></dd><dt>Akku reicht</dt></div>
+  </dl>
+  <button id="ton" class="knopf" type="button" aria-label="Ansagen"><svg><use href="#i-ton"/></svg></button>
+  <button id="ende" type="button">Beenden</button>
 </section>
 
-<div id="tacho"><b id="tempo">–</b><span>km/h</span></div>
-<div id="limit" hidden></div>
-<button id="mitte" class="rund" type="button" aria-label="Auf meinen Standort zentrieren"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
-
+<!-- Tafel unten: Start, Punkt auf der Karte, Routen, Reichweite -->
 <main id="tafel">
-  <div id="planen">
-    <form id="suchform" autocomplete="off">
-      <label for="start">Start</label><input id="start" enterkeyhint="search" autocorrect="off" placeholder="Mein Standort">
-      <label for="ziel">Ziel</label><input id="ziel" enterkeyhint="search" autocorrect="off" placeholder="Adresse oder Ort">
-    </form>
-    <ul id="treffer"></ul>
-    <div id="ergebnis" hidden>
-      <p id="dauer"></p>
-      <p id="strecke"></p>
-      <p id="geprueft"></p>
-      <div class="knoepfe"><button id="los" class="haupt" type="button">Losfahren</button><button id="probe" type="button">Probefahrt</button></div>
+  <div id="griff"><button type="button" aria-label="Ziele ein- oder ausklappen"></button></div>
+
+  <section id="t-start">
+    <div id="startkopf">
+      <div id="wieder" hidden></div>
+      <form id="suchform" role="search" autocomplete="off">
+        <svg><use href="#i-suche"/></svg>
+        <input id="suche" type="search" enterkeyhint="search" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Wohin?" aria-label="Ziel suchen">
+        <button id="suchezu" type="button" hidden>Abbrechen</button>
+      </form>
+      <p id="offline" hidden>Offline. Es gehen: gemerkte Ziele, angesehene Karte und eine schon berechnete Fahrt. Suche und neue Routen brauchen Internet.</p>
+      <div id="schnell"></div>
     </div>
-    <p id="meldung" role="status"></p>
-    <details id="einstellungen">
-      <summary>Mein Auto</summary>
-      <label class="regler" for="vmax">Höchstgeschwindigkeit <output id="vmaxwert"></output></label>
-      <input id="vmax" type="range" min="35" max="45" step="1">
-      <label class="schalter"><input id="ton" type="checkbox"> Ansagen vorlesen</label>
-      <p id="gelernt"></p>
-      <button id="vergessen" type="button">Gelernte Fahrzeit zurücksetzen</button>
-      <p class="klein">Gesperrt sind alle Autobahnen und Kraftfahrstraßen, die in OpenStreetMap eingetragen sind. Fehlt dort ein Eintrag, gilt das Schild an der Straße. Staus kennt die App nicht. Start, Ziel und Sucheingaben gehen zum Berechnen an <span id="dienste">brouter.de und photon.komoot.io</span>. Gespeichert wird nur auf deinem Gerät.</p>
-      <p class="klein" id="quellen">Daten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>). <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a></p>
-    </details>
-  </div>
-  <div id="fahren">
-    <div><b id="ankunft"></b><span>Ankunft</span></div>
-    <div><b id="restzeit"></b><span>noch</span></div>
-    <div><b id="restweg"></b><span>km</span></div>
-    <button id="ende" type="button">Beenden</button>
-  </div>
+    <div id="liste"></div>
+  </section>
+
+  <section id="t-punkt">
+    <header><div><h2 id="punktname"></h2><p id="punktort"></p></div><button class="knopf zu" type="button" data-zu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+    <button id="punkt-hin" class="haupt" type="button">Route hierher</button>
+    <div class="reihe" id="punkt-mehr">
+      <button id="punkt-stern" type="button"><svg><use href="#i-stern"/></svg>Merken</button>
+      <button id="punkt-sperre" type="button"><svg><use href="#i-sperre"/></svg>Hier gesperrt</button>
+      <a id="punkt-fehler" target="_blank" rel="noopener">Kartenfehler melden</a>
+    </div>
+  </section>
+
+  <section id="t-route">
+    <header><div><h2 id="zielname"></h2><button id="startwahl" type="button"></button></div><button class="knopf zu" type="button" data-zu aria-label="Route schließen"><svg><use href="#i-zu"/></svg></button></header>
+    <ol id="halte"></ol>
+    <div id="routen"></div>
+    <p id="routenmeldung" role="status"></p>
+    <div id="routenknoepfe">
+      <button id="los" class="haupt" type="button">Losfahren</button>
+      <button id="probe" type="button">Probefahrt ansehen</button>
+      <button id="haltplus" type="button"><svg><use href="#i-plus"/></svg>Zwischenziel</button>
+    </div>
+  </section>
+
+  <section id="t-weite">
+    <header><div><h2>So weit reicht der Akku</h2><p id="weitetext" role="status"></p></div><button class="knopf zu" type="button" data-zu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+    <progress id="weitelauf" max="8" value="0"></progress>
+    <p class="klein">Gerechnet werden acht einzelne Wege auf erlaubten Straßen. Zwischen den Wegen ist nichts geprüft. Alles ist geschätzt.</p>
+  </section>
 </main>
+
+<p id="meldung" role="status" hidden></p>
+
+<!-- Blätter -->
+<dialog id="b-akku" class="blatt" aria-labelledby="h-akku">
+  <header><h2 id="h-akku">Akku</h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <div class="wahl" id="akkuart"><button type="button" data-wert="prozent">Prozent</button><button type="button" data-wert="km">Rest-km laut Auto</button></div>
+  <div class="gross"><button type="button" data-schritt="-1" aria-label="Weniger"><svg><use href="#i-minus"/></svg></button><output id="akkuwert"></output><button type="button" data-schritt="1" aria-label="Mehr"><svg><use href="#i-plus"/></svg></button></div>
+  <input id="akkuregler" type="range" min="0" max="100" step="1" aria-label="Akkustand">
+  <p id="akkufolge"></p>
+  <button id="akkufertig" class="haupt" type="button">Akkustand übernehmen</button>
+  <h3>Wie weit komme ich?</h3>
+  <div class="reihe"><button id="weit-einfach" type="button">Einfache Fahrt</button><button id="weit-zurueck" type="button">Hin und zurück</button></div>
+  <h3>Rechnen mit</h3>
+  <div class="zeilen">
+    <div class="zeile"><span>Reichweite voll geladen<small id="gelerntReichweite"></small></span><div class="stell" id="s-voll"></div></div>
+    <div class="zeile"><span>Reserve, die bleiben soll</span><div class="stell" id="s-reserve"></div></div>
+    <label class="zeile"><span>Heizung oder Lüftung an</span><input id="heizung" type="checkbox" class="schalter"></label>
+    <label class="zeile"><span>Außentemperatur abrufen<small>Der Dienst bekommt deinen Ort auf etwa 10 km genau.</small></span><input id="tempauto" type="checkbox" class="schalter"></label>
+    <div class="zeile"><span id="tempquelle">Außentemperatur</span><div class="stell" id="s-temperatur"></div></div>
+  </div>
+</dialog>
+
+<dialog id="b-einstellungen" class="blatt" aria-labelledby="h-einst">
+  <header><h2 id="h-einst">Einstellungen</h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <p id="installieren" class="zusatz" hidden>Tipp: In Safari auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. So läuft die App im Vollbild und behält deine Daten besser.</p>
+  <h3>Mein Auto</h3>
+  <div id="garage"><div id="garagenauto"></div><p id="autodaten"></p></div>
+  <div class="wahl" id="symbolart"><button type="button" data-wert="auto">Auto</button><button type="button" data-wert="pfeil">Pfeil</button></div>
+  <div id="farben" role="group" aria-label="Farbe"></div>
+  <div class="zeilen">
+    <div class="zeile"><span>Höchstgeschwindigkeit</span><div class="stell" id="s-vmax"></div></div>
+    <button class="zeile" id="zumakku" type="button"><span>Akku und Reichweite</span><svg><use href="#i-weiter"/></svg></button>
+  </div>
+  <h3>Unterwegs</h3>
+  <div class="zeilen">
+    <label class="zeile"><span>Ansagen vorlesen</span><input id="tonwahl" type="checkbox" class="schalter"></label>
+    <div class="zeile hoch"><span>Wie oft</span><div class="wahl" id="haeufigkeit"><button type="button" data-wert="wenig">Wenig</button><button type="button" data-wert="normal">Normal</button><button type="button" data-wert="viel">Viel</button></div></div>
+    <label class="zeile"><span>Tempowarnung<small>Die Zahl wird rot, wenn du mehr als 3 km/h über dem Limit fährst.</small></span><input id="tempowarnung" type="checkbox" class="schalter"></label>
+    <div class="zeile hoch"><span>Karte zeigt nach oben</span><div class="wahl" id="ausrichtung"><button type="button" data-wert="fahrt">Fahrtrichtung</button><button type="button" data-wert="norden">Norden</button></div></div>
+    <div class="zeile hoch"><span>Helligkeit</span><div class="wahl" id="licht"><button type="button" data-wert="auto">Automatisch</button><button type="button" data-wert="tag">Tag</button><button type="button" data-wert="nacht">Nacht</button></div></div>
+  </div>
+  <p class="klein">Automatisch heißt: dunkel, wenn dein iPhone dunkel gestellt ist oder die Sonne untergegangen ist.</p>
+  <h3>Orte</h3>
+  <div class="zeilen" id="orte"></div>
+  <h3>Gesperrte Stellen</h3>
+  <div class="zeilen" id="sperrliste"></div>
+  <h3>Fahrtenbuch</h3>
+  <div class="zeilen">
+    <label class="zeile"><span>Fahrten aufschreiben<small>Nur Datum, km, Dauer und Akku. Keine Orte.</small></span><input id="buchan" type="checkbox" class="schalter"></label>
+    <button class="zeile" id="zumbuch" type="button"><span>Statistik ansehen</span><svg><use href="#i-weiter"/></svg></button>
+  </div>
+  <h3>Gelernt</h3>
+  <p id="gelernt"></p>
+  <div class="reihe"><button id="zeitweg" type="button">Fahrzeit zurücksetzen</button><button id="reichweiteweg" type="button">Reichweite zurücksetzen</button></div>
+  <h3>Daten auf diesem Gerät</h3>
+  <p id="speicherfehler" class="zusatz" hidden></p>
+  <div class="reihe"><button id="export" type="button">Sicherung speichern</button><button id="import" type="button">Sicherung laden</button><input id="importdatei" type="file" accept="application/json,.json" hidden></div>
+  <p class="klein">Die Sicherung enthält deine Adressen. Gib sie nicht weiter.</p>
+  <div class="reihe"><button id="fahrtenweg" type="button" class="weg">Fahrten und Ziele löschen</button><button id="allesweg" type="button" class="weg">Alles löschen</button></div>
+  <h3>Was die App nicht weiß</h3>
+  <ul id="grenzen" class="klein"></ul>
+  <h3>Datenschutz und Quellen</h3>
+  <p class="klein">Gespeichert wird nur auf deinem Gerät. Zum Rechnen gehen Start, Ziel, Zwischenziele und gesperrte Stellen an <span id="dienste">brouter.de</span>, Sucheingaben und dein ungefährer Ort an photon.komoot.io, der angesehene Kartenausschnitt an tiles.openfreemap.org und, wenn eingeschaltet, dein Ort auf etwa 10 km genau an api.open-meteo.com. Jeder Dienst sieht dabei deine IP-Adresse.</p>
+  <p class="klein" id="quellen">Karte: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>. Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>). <a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetterdaten: Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+  <p class="klein"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Kartenfehler melden</a></p>
+</dialog>
+
+<dialog id="b-buch" class="blatt" aria-labelledby="h-buch">
+  <header><h2 id="h-buch">Fahrtenbuch</h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <div id="buch"></div>
+</dialog>
+
+<dialog id="b-parken" class="blatt" aria-labelledby="h-parken">
+  <header><h2 id="h-parken">Parkplatz</h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <p id="parktext"></p>
+  <a id="parkweg" class="haupt" target="_blank" rel="noopener">Zu Fuß hin mit Apple Karten</a>
+  <div class="reihe"><button id="parkzeigen" type="button">Auf der Karte zeigen</button><button id="parkneu" type="button">Auto steht jetzt hier</button><button id="parkweg2" type="button" class="weg">Vergessen</button></div>
+</dialog>
+
+<dialog id="b-merken" class="blatt" aria-labelledby="h-merken">
+  <header><h2 id="h-merken">Ort merken als</h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <input id="merkname" type="text" maxlength="60" enterkeyhint="done" aria-label="Name des Ortes">
+  <button id="merkfavorit" class="haupt" type="button">Favorit</button>
+  <div class="reihe"><button id="merkzuhause" type="button"><svg><use href="#i-haus"/></svg>Zuhause</button><button id="merkschule" type="button"><svg><use href="#i-schule"/></svg>Schule</button></div>
+</dialog>
+
+<dialog id="b-frage" class="blatt klein-blatt" aria-labelledby="h-frage">
+  <h2 id="h-frage"></h2><p id="fragetext"></p>
+  <button id="frageja" class="haupt" type="button"></button><button id="fragenein" type="button"></button>
+</dialog>
+
+<dialog id="b-ankunft" class="blatt" aria-labelledby="h-ankunft">
+  <header><h2 id="h-ankunft"></h2><button class="knopf zu" type="button" data-blattzu aria-label="Schließen"><svg><use href="#i-zu"/></svg></button></header>
+  <p id="ankunfttext"></p>
+  <div id="ankunftakku">
+    <h3>Was zeigt der Akku jetzt?</h3>
+    <div class="gross"><button type="button" data-schritt="-1" aria-label="Weniger"><svg><use href="#i-minus"/></svg></button><output id="nachherwert"></output><button type="button" data-schritt="1" aria-label="Mehr"><svg><use href="#i-plus"/></svg></button></div>
+    <input id="nachherregler" type="range" min="0" max="100" step="1" aria-label="Akkustand nach der Fahrt">
+    <label class="zeile"><span>Unterwegs geladen</span><input id="geladen" type="checkbox" class="schalter"></label>
+    <button id="nachherfertig" class="haupt" type="button">Akkustand eintragen</button>
+    <p id="lernergebnis" role="status"></p>
+  </div>
+  <div class="reihe"><button id="ankunftparken" type="button">Parkplatz merken</button><button id="ankunftzurueck" type="button"><svg><use href="#i-zurueck"/></svg>Rückfahrt</button></div>
+</dialog>
+
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script type="module" src="app.js"></script>
 </body>
