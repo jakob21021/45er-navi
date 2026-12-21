@@ -1,0 +1,701 @@
+{
+ "1": {
+  "von": "Lünen Hauptbahnhof",
+  "nach": "Schwerte Bahnhof",
+  "neben": "neben der B236",
+  "gemessen": "2026-12-21T22:18 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 24.5,
+    "min": 44,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 23.3,
+    "min": 49,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 5,
+  "vergleich": {
+   "km": 22.3,
+   "min": 33,
+   "kraftfahrstrasse": 11789,
+   "autobahn": 0,
+   "unsicher": [
+    "25 m Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ],
+   "sonst": [
+    "Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ]
+  }
+ },
+ "2": {
+  "von": "Essen Hauptbahnhof",
+  "nach": "Düsseldorf Hauptbahnhof",
+  "neben": "A52, B1, B7",
+  "gemessen": "2026-12-21T22:18 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 37.2,
+    "min": 69,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Anliegerstraße an Start, Halt oder Ziel",
+     "Das Ziel liegt etwa 100 m neben der Straße"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 36.7,
+    "min": 71,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Anliegerstraße an Start, Halt oder Ziel",
+     "Das Ziel liegt etwa 100 m neben der Straße",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 39.1,
+    "min": 83,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Anliegerstraße an Start, Halt oder Ziel",
+     "Das Ziel liegt etwa 100 m neben der Straße"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 5,
+  "vergleich": {
+   "km": 37.6,
+   "min": 74,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "3": {
+  "von": "Dortmund Hauptbahnhof",
+  "nach": "Hagen Hauptbahnhof",
+  "neben": "B54, A45",
+  "gemessen": "2026-12-21T22:18 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 19.9,
+    "min": 36,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die kürzeste Route",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 20.4,
+    "min": 42,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 17,
+  "vergleich": {
+   "km": 22.1,
+   "min": 37,
+   "kraftfahrstrasse": 7532,
+   "autobahn": 0,
+   "unsicher": [
+    "54 m Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ],
+   "sonst": [
+    "Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ]
+  }
+ },
+ "4": {
+  "von": "Bochum Hauptbahnhof",
+  "nach": "Dortmund Hauptbahnhof",
+  "neben": "A40, B1",
+  "gemessen": "2026-12-21T22:19 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 18.9,
+    "min": 36,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 70 m neben der Straße",
+     "Zugleich die kürzeste Route",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 19.4,
+    "min": 37,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 70 m neben der Straße"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 9,
+  "vergleich": {
+   "km": 20.5,
+   "min": 38,
+   "kraftfahrstrasse": 5015,
+   "autobahn": 0,
+   "unsicher": [
+    "42 m Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ],
+   "sonst": [
+    "Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ]
+  }
+ },
+ "5": {
+  "von": "Castrop-Rauxel Hauptbahnhof",
+  "nach": "Recklinghausen Hauptbahnhof",
+  "neben": "B235, A2",
+  "gemessen": "2026-12-21T22:19 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 11.8,
+    "min": 19,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 11.4,
+    "min": 20,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 11.8,
+    "min": 22,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 5,
+  "vergleich": {
+   "km": 11.8,
+   "min": 20,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "6": {
+  "von": "Castrop-Rauxel Hauptbahnhof",
+  "nach": "Ruhr Park Bochum",
+  "neben": "Ziel neben A40 und A43",
+  "gemessen": "2026-12-21T22:19 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 11.3,
+    "min": 23,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 10.9,
+    "min": 25,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 11.3,
+    "min": 27,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 4,
+  "vergleich": {
+   "km": 11.3,
+   "min": 26,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "7": {
+  "von": "Herne Bahnhof",
+  "nach": "Essen Hauptbahnhof",
+  "neben": "A42, A40",
+  "gemessen": "2026-12-21T22:19 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 20.6,
+    "min": 41,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die kürzeste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "sparsam",
+    "km": 20.8,
+    "min": 45,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 5,
+  "vergleich": {
+   "km": 20.8,
+   "min": 46,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "8": {
+  "von": "Witten Hauptbahnhof",
+  "nach": "Technische Universität Dortmund",
+  "neben": "A44, A45, B1",
+  "gemessen": "2026-12-21T22:22 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 9.4,
+    "min": 18,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die kürzeste Route",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 10,
+    "min": 21,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 21,
+  "vergleich": {
+   "km": 9.4,
+   "min": 20,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "9": {
+  "von": "Ruhr-Universität Bochum",
+  "nach": "Witten Hauptbahnhof",
+  "neben": "A43, A448",
+  "gemessen": "2026-12-21T22:20 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 7.3,
+    "min": 16,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 7,
+  "vergleich": {
+   "km": 7.4,
+   "min": 17,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [
+    "1100 m Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ],
+   "sonst": [
+    "Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ]
+  }
+ },
+ "10": {
+  "von": "Recklinghausen Hauptbahnhof",
+  "nach": "Haltern am See Bahnhof",
+  "neben": "A43, B51",
+  "gemessen": "2026-12-21T22:20 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 15.9,
+    "min": 25,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 15.9,
+    "min": 26,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 16.7,
+    "min": 29,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 3,
+  "vergleich": {
+   "km": 18,
+   "min": 23,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "11": {
+  "von": "Essen Hauptbahnhof",
+  "nach": "Bottrop Hauptbahnhof",
+  "neben": "B224, A42",
+  "gemessen": "2026-12-21T22:20 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 9.8,
+    "min": 19,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 9.7,
+    "min": 20,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 11.7,
+    "min": 29,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 4,
+  "vergleich": {
+   "km": 9.8,
+   "min": 23,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "12": {
+  "von": "Westfalenpark Dortmund",
+  "nach": "Dortmund Airport",
+  "neben": "B1, B236, B54",
+  "gemessen": "2026-12-21T22:20 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 13,
+    "min": 24,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 240 m neben der Straße"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 12.3,
+    "min": 26,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 240 m neben der Straße",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 12.6,
+    "min": 28,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 240 m neben der Straße"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 4,
+  "vergleich": {
+   "km": 11.3,
+   "min": 15,
+   "kraftfahrstrasse": 7293,
+   "autobahn": 0,
+   "unsicher": [
+    "31 m Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ],
+   "sonst": [
+    "Ausgebaute Schnellstraße, vielleicht Kraftfahrstraße"
+   ]
+  }
+ },
+ "13": {
+  "von": "Dortmund-Hörde Bahnhof",
+  "nach": "Galopprennbahn Dortmund",
+  "neben": "B236-Tunnel, B1",
+  "gemessen": "2026-12-21T22:20 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 6.5,
+    "min": 18,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Das Ziel liegt etwa 260 m neben der Straße"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 6.3,
+    "min": 19,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Das Ziel liegt etwa 260 m neben der Straße",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 4,
+  "vergleich": {
+   "km": 8.3,
+   "min": 19,
+   "kraftfahrstrasse": 3661,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "14": {
+  "von": "Zeche Zollverein Essen",
+  "nach": "Messe Essen",
+  "neben": "A40, B224, A52",
+  "gemessen": "2026-12-21T22:21 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 8.4,
+    "min": 18,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 70 m neben der Straße",
+     "Das Ziel liegt etwa 140 m neben der Straße"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "kurz",
+    "km": 8.4,
+    "min": 18,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 70 m neben der Straße",
+     "Das Ziel liegt etwa 140 m neben der Straße",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 8.6,
+    "min": 19,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Der Start liegt etwa 70 m neben der Straße",
+     "Das Ziel liegt etwa 140 m neben der Straße"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 8,
+  "vergleich": {
+   "km": 8.4,
+   "min": 22,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "15": {
+  "von": "Veltins-Arena Gelsenkirchen",
+  "nach": "ZOOM Erlebniswelt Gelsenkirchen",
+  "neben": "A2, A42, B226, B227",
+  "gemessen": "2026-12-21T22:21 UTC",
+  "routen": [
+   {
+    "art": "schnell",
+    "km": 4.6,
+    "min": 9,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Anliegerstraße an Start, Halt oder Ziel",
+     "Der Start liegt etwa 150 m neben der Straße",
+     "Das Ziel liegt etwa 250 m neben der Straße",
+     "Zugleich die kürzeste Route",
+     "Zugleich die sparsamste Route"
+    ],
+    "trunk": 0
+   },
+   {
+    "art": "entspannt",
+    "km": 5.2,
+    "min": 10,
+    "stufe": "geprueft",
+    "stellen": [],
+    "besonderheiten": [
+     "Anliegerstraße an Start, Halt oder Ziel",
+     "Der Start liegt etwa 150 m neben der Straße",
+     "Das Ziel liegt etwa 250 m neben der Straße"
+    ],
+    "trunk": 0
+   }
+  ],
+  "sekunden": 20,
+  "vergleich": {
+   "km": 4.6,
+   "min": 10,
+   "kraftfahrstrasse": 0,
+   "autobahn": 0,
+   "unsicher": [],
+   "sonst": []
+  }
+ },
+ "zusatz": {
+  "gemessen": "2026-12-21T22:22 UTC",
+  "ohne": {
+   "art": "schnell",
+   "km": 11.8,
+   "min": 19,
+   "stufe": "geprueft",
+   "stellen": [],
+   "besonderheiten": [],
+   "trunk": 0
+  },
+  "mitSperre": {
+   "art": "schnell",
+   "km": 12,
+   "min": 20,
+   "stufe": "geprueft",
+   "stellen": [],
+   "besonderheiten": [],
+   "trunk": 0,
+   "abstandZurSperre": 718
+  },
+  "zwischenziel": {
+   "art": "schnell",
+   "km": 17.7,
+   "min": 35,
+   "stufe": "geprueft",
+   "stellen": [],
+   "besonderheiten": [],
+   "trunk": 0,
+   "beiMeter": 9007,
+   "daneben": 2,
+   "hinweis": true
+  }
+ }
+}

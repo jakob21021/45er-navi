@@ -1,0 +1,170 @@
+{
+ "Lünen Hauptbahnhof": {
+  "punkt": [
+   7.528753,
+   51.6176888
+  ],
+  "gefunden": "Hauptbahnhof, Münsterstraße, 44534 Lünen"
+ },
+ "Schwerte Bahnhof": {
+  "punkt": [
+   7.559498,
+   51.4422002
+  ],
+  "gefunden": "Bahnhof Schwerte (Ruhr), Bahnhofstraße 35, 58239 Schwerte"
+ },
+ "Essen Hauptbahnhof": {
+  "punkt": [
+   7.0144679,
+   51.4514769
+  ],
+  "gefunden": "Essen Hauptbahnhof, Am Hauptbahnhof, 45127 Essen"
+ },
+ "Düsseldorf Hauptbahnhof": {
+  "punkt": [
+   6.7943015,
+   51.219734
+  ],
+  "gefunden": "Düsseldorf Hauptbahnhof, Weg Gleis 12, 40210 Düsseldorf"
+ },
+ "Dortmund Hauptbahnhof": {
+  "punkt": [
+   7.4592888,
+   51.5166222
+  ],
+  "gefunden": "Dortmund Hauptbahnhof, Königswall, 44137 Dortmund"
+ },
+ "Hagen Hauptbahnhof": {
+  "punkt": [
+   7.4616815,
+   51.3626295
+  ],
+  "gefunden": "Hagen Hauptbahnhof, Am Hauptbahnhof, 58089 Hagen"
+ },
+ "Bochum Hauptbahnhof": {
+  "punkt": [
+   7.2232341,
+   51.4785335
+  ],
+  "gefunden": "Bochum Hauptbahnhof, Kurt-Schumacher-Platz, 44787 Bochum"
+ },
+ "Castrop-Rauxel Hauptbahnhof": {
+  "punkt": [
+   7.304464,
+   51.5741176
+  ],
+  "gefunden": "Castrop-Rauxel, Hauptbahnhof, Wartburgstraße, 44579 Castrop-Rauxel"
+ },
+ "Recklinghausen Hauptbahnhof": {
+  "punkt": [
+   7.203273,
+   51.6160957
+  ],
+  "gefunden": "Recklinghausen Hauptbahnhof, Ludwig-Erhard-Allee, 45665 Recklinghausen"
+ },
+ "Ruhr Park Bochum": {
+  "punkt": [
+   7.2846644,
+   51.4953219
+  ],
+  "gefunden": "Ruhr Park, Am Einkaufszentrum 1, 44791 Bochum"
+ },
+ "Herne Bahnhof": {
+  "punkt": [
+   7.2187538,
+   51.5446284
+  ],
+  "gefunden": "Herne Bahnhof, Bahnhofstraße, 44629 Herne"
+ },
+ "Witten Hauptbahnhof": {
+  "punkt": [
+   7.3299092,
+   51.4356988
+  ],
+  "gefunden": "Witten Hauptbahnhof, Bergerstraße 35, 58452 Witten"
+ },
+ "Technische Universität Dortmund": {
+  "punkt": [
+   7.4122739,
+   51.4914844
+  ],
+  "gefunden": "Technische Universität Dortmund, Am Gardenkamp, 44227 Dortmund"
+ },
+ "Ruhr-Universität Bochum": {
+  "punkt": [
+   7.2610046,
+   51.4441576
+  ],
+  "gefunden": "Ruhr-Universität Bochum, Universitätsstraße 150, 44801 Bochum"
+ },
+ "Haltern am See Bahnhof": {
+  "punkt": [
+   7.184075,
+   51.7378688
+  ],
+  "gefunden": "Bahnhof Haltern am See, Roost-Warendin-Platz 1, 45721 Haltern am See"
+ },
+ "Bottrop Hauptbahnhof": {
+  "punkt": [
+   6.9356481,
+   51.5090533
+  ],
+  "gefunden": "Bottrop Hauptbahnhof, Am Hauptbahnhof, 46242 Bottrop"
+ },
+ "Westfalenpark Dortmund": {
+  "punkt": [
+   7.4768236,
+   51.4953414
+  ],
+  "gefunden": "Westfalenpark, 44263 Dortmund"
+ },
+ "Dortmund Airport": {
+  "punkt": [
+   7.6121991,
+   51.5143775
+  ],
+  "gefunden": "Dortmund Airport, Flughafenring, 44319 Dortmund"
+ },
+ "Dortmund-Hörde Bahnhof": {
+  "punkt": [
+   7.5005697,
+   51.4885473
+  ],
+  "gefunden": "Hörde Bahnhof, An der schlanken Mathilde, 44263 Dortmund"
+ },
+ "Galopprennbahn Dortmund": {
+  "punkt": [
+   7.5277285,
+   51.5149161
+  ],
+  "gefunden": "Galopprennbahn Dortmund, Rennweg 70, 44143 Dortmund"
+ },
+ "Zeche Zollverein Essen": {
+  "punkt": [
+   7.0386873,
+   51.488001
+  ],
+  "gefunden": "Zeche Zollverein, Essen"
+ },
+ "Messe Essen": {
+  "punkt": [
+   6.9943796,
+   51.4286847
+  ],
+  "gefunden": "Messe Essen, Messeplatz, 45131 Essen"
+ },
+ "Veltins-Arena Gelsenkirchen": {
+  "punkt": [
+   7.0676001,
+   51.5545938
+  ],
+  "gefunden": "VELTINS-Arena, Rudi-Assauer-Platz 1, 45891 Gelsenkirchen"
+ },
+ "ZOOM Erlebniswelt Gelsenkirchen": {
+  "punkt": [
+   7.1121202,
+   51.544338
+  ],
+  "gefunden": "ZOOM Erlebniswelt Gelsenkirchen, Bleckstraße 64, 45889 Gelsenkirchen"
+ }
+}
