@@ -1,0 +1,61 @@
+:root{--grund:#f4f3ef;--text:#1d1f21;--leise:#5e6266;--linie:#d3d1ca;--feld:#fff;--gelb:#fc0;--schwarz:#1d1f21;--rot:#b3261e;
+  --schrift:"DIN Alternate","Bahnschrift","Roboto Condensed",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--grund:#1d1f21;--text:#f1f0ec;--leise:#a9adb1;--linie:#3b3e41;--feld:#2a2d30;--rot:#ff9a90}}
+*{box-sizing:border-box;margin:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--grund);color:var(--text);font:400 16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+#karte{flex:1;min-height:0}
+button{font:600 16px/1 system-ui,sans-serif;color:inherit;background:none;border:1px solid var(--linie);border-radius:8px;min-height:48px;padding:0 18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s ease-out}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+.haupt{background:var(--gelb);border-color:var(--gelb);color:var(--schwarz);flex:1}
+.rund{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px));width:48px;padding:0;background:var(--grund);display:grid;place-items:center}
+.rund svg{width:24px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* Tafel unten */
+#tafel{background:var(--grund);padding:14px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left));max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;flex:none}
+#suchform{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+#suchform label{color:var(--leise)}
+#suchform input{font-size:17px;height:48px;padding:0 14px;border:1px solid var(--linie);border-radius:8px;background:var(--feld);color:inherit;min-width:0;width:100%}
+#treffer{list-style:none;padding:0}
+#treffer button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--linie);border-radius:0;padding:10px 4px;line-height:1.3;min-height:56px}
+#treffer span{display:block;font-weight:400;font-size:14px;color:var(--leise)}
+#ergebnis{padding-top:14px}
+#dauer{font:700 34px/1.1 var(--schrift)}
+#strecke{color:var(--leise)}
+#geprueft{margin:6px 0 14px}
+.knoepfe{display:flex;gap:10px}
+#meldung{margin-top:10px}#meldung:empty{display:none}#meldung.fehler{color:var(--rot)}
+details{margin-top:12px;border-top:1px solid var(--linie)}
+summary{padding:12px 0 4px;font-weight:600;cursor:pointer;min-height:44px}
+.regler,.schalter{display:flex;align-items:center;gap:10px;min-height:44px}
+.regler output{margin-left:auto;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--gelb)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gelb)}
+#gelernt{margin:6px 0 10px}a{color:inherit}.klein{font-size:14px;color:var(--leise);margin-top:14px}
+
+/* Während der Fahrt */
+#schild,#tacho,#fahren{display:none}
+[data-ansicht=fahren] #planen{display:none}
+[data-ansicht=fahren] #schild{display:flex;gap:16px;align-items:center;background:var(--gelb);color:var(--schwarz);order:-1;padding:calc(12px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));min-height:112px}
+#pfeil{width:68px;height:68px;flex:none;fill:none;stroke:currentColor;stroke-width:5.5;stroke-linejoin:round;stroke-linecap:round}
+#entfernung{font:700 38px/1 var(--schrift)}
+#anweisung{font:600 20px/1.2 var(--schrift);margin-top:4px;overflow-wrap:anywhere}
+[data-ansicht=fahren] #fahren{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#fahren b{display:block;font:700 26px/1.1 var(--schrift);font-variant-numeric:tabular-nums;white-space:nowrap}
+#fahren span{font-size:14px;color:var(--leise)}
+[data-ansicht=fahren] #tacho{display:block;position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(104px + env(safe-area-inset-bottom,0px));background:var(--grund);border-radius:8px;padding:8px 12px;text-align:center;min-width:76px}
+#tacho b{display:block;font:700 34px/1 var(--schrift);font-variant-numeric:tabular-nums}#tacho span{font-size:13px;color:var(--leise)}
+#limit{position:absolute;left:calc(max(12px,env(safe-area-inset-left)) + 88px);bottom:calc(108px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:#fff;border:7px solid #c1121c;color:#111;display:grid;place-items:center;font:700 22px/1 var(--schrift)}
+[data-ansicht=planen] #limit{display:none}
+[data-ansicht=fahren] #mitte{top:auto;bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.ich{width:26px;height:26px;border-radius:50%;background:var(--schwarz);border:4px solid var(--gelb);box-shadow:0 0 0 2px var(--schwarz)}
+@media (orientation:landscape) and (max-height:500px){
+  body{display:grid;grid-template:max-content minmax(0,1fr)/min(380px,44vw) 1fr}
+  #karte{grid-area:1/2/3/3;height:100dvh}#tafel{grid-area:2/1;max-height:100dvh}
+  [data-ansicht=planen] #tafel{grid-row:1/3}[data-ansicht=fahren] #schild{grid-area:1/1}
+  [data-ansicht=fahren] #schild{align-self:start}#fahren{flex-wrap:wrap}#tacho,#limit{margin-left:min(380px,44vw)}
+  [data-ansicht=fahren] #tacho,#limit,[data-ansicht=fahren] #mitte{bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){button{transition:none}}

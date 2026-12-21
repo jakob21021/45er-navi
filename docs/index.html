@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<title>45er Navi</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1f21">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="45er Navi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-ansicht="planen">
+<div id="karte" aria-label="Karte"></div>
+
+<section id="schild" aria-live="polite">
+  <svg id="pfeil" viewBox="0 0 48 48" aria-hidden="true"></svg>
+  <div><p id="entfernung"></p><p id="anweisung"></p></div>
+</section>
+
+<div id="tacho"><b id="tempo">–</b><span>km/h</span></div>
+<div id="limit" hidden></div>
+<button id="mitte" class="rund" type="button" aria-label="Auf meinen Standort zentrieren"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
+
+<main id="tafel">
+  <div id="planen">
+    <form id="suchform" autocomplete="off">
+      <label for="start">Start</label><input id="start" enterkeyhint="search" autocorrect="off" placeholder="Mein Standort">
+      <label for="ziel">Ziel</label><input id="ziel" enterkeyhint="search" autocorrect="off" placeholder="Adresse oder Ort">
+    </form>
+    <ul id="treffer"></ul>
+    <div id="ergebnis" hidden>
+      <p id="dauer"></p>
+      <p id="strecke"></p>
+      <p id="geprueft"></p>
+      <div class="knoepfe"><button id="los" class="haupt" type="button">Losfahren</button><button id="probe" type="button">Probefahrt</button></div>
+    </div>
+    <p id="meldung" role="status"></p>
+    <details id="einstellungen">
+      <summary>Mein Auto</summary>
+      <label class="regler" for="vmax">Höchstgeschwindigkeit <output id="vmaxwert"></output></label>
+      <input id="vmax" type="range" min="35" max="45" step="1">
+      <label class="schalter"><input id="ton" type="checkbox"> Ansagen vorlesen</label>
+      <p id="gelernt"></p>
+      <button id="vergessen" type="button">Gelernte Fahrzeit zurücksetzen</button>
+      <p class="klein">Gesperrt sind alle Autobahnen und Kraftfahrstraßen, die in OpenStreetMap eingetragen sind. Fehlt dort ein Eintrag, gilt das Schild an der Straße. Staus kennt die App nicht. Start, Ziel und Sucheingaben gehen zum Berechnen an <span id="dienste">brouter.de und photon.komoot.io</span>. Gespeichert wird nur auf deinem Gerät.</p>
+      <p class="klein" id="quellen">Daten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>). <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a></p>
+    </details>
+  </div>
+  <div id="fahren">
+    <div><b id="ankunft"></b><span>Ankunft</span></div>
+    <div><b id="restzeit"></b><span>noch</span></div>
+    <div><b id="restweg"></b><span>km</span></div>
+    <button id="ende" type="button">Beenden</button>
+  </div>
+</main>
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
