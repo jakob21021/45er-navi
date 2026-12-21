@@ -142,8 +142,8 @@ button:disabled { opacity: .45; transform: none; }
 .band .bleibt { background: var(--text); border-radius: 3px 0 0 3px; } .band .vielleicht { background: repeating-linear-gradient(90deg, var(--text) 0 2px, transparent 2px 5px); } .band .braucht { background: var(--gelb); }
 .band .reserve { top: 100%; bottom: auto; height: 5px; background: repeating-linear-gradient(115deg, var(--rot) 0 5px, #fff 5px 10px); }
 .band span { position: absolute; top: 21px; font-size: .75rem; color: var(--leise); white-space: nowrap; }
-details summary { min-height: 40px; display: flex; align-items: center; color: var(--leise); font-size: .9375rem; list-style: none; text-decoration: underline; text-underline-offset: 3px; } details summary::-webkit-details-marker { display: none; }
-details ul { font-size: .875rem; color: var(--leise); padding: 0 0 10px 18px !important; list-style: disc !important; gap: 3px !important; }
+#tafel details summary { min-height: 40px; display: flex; align-items: center; color: var(--leise); font-size: .9375rem; list-style: none; text-decoration: underline; text-underline-offset: 3px; } #tafel details summary::-webkit-details-marker { display: none; }
+#tafel details ul { font-size: .875rem; color: var(--leise); padding: 0 0 10px 18px !important; list-style: disc !important; gap: 3px !important; }
 #routenmeldung { padding: 8px 0; color: var(--leise); } #routenmeldung:empty { display: none; } #routenmeldung.fehler { color: var(--text); font-weight: 600; }
 #routenmeldung button { display: block; min-height: 44px; text-decoration: underline; font-weight: 600; }
 #routenknoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; } #los { grid-column: 1 / -1; min-height: 64px; font-size: 1.625rem; }
@@ -208,6 +208,7 @@ input[type="range"] { width: 100%; height: 48px; accent-color: var(--text); touc
   #tafel, [data-ansicht] #tafel { left: 0; right: auto; top: 0; bottom: 0; width: calc(372px + var(--sl)); height: auto; max-height: none; transform: none; border-radius: 0; overflow-y: auto; }
   #tafel > section { padding-top: max(14px, var(--so)); padding-right: 16px; } [data-ansicht="start"] #griff { display: none; } #schnell { margin-bottom: 6px; } #t-start { flex: none; } #liste { overflow: visible; }
   #routen { overflow: visible; } #routenknoepfe { position: sticky; bottom: calc(-1 * var(--su) - 14px); background: var(--flaeche); padding-bottom: calc(var(--su) + 10px); }
+  #los { min-height: 52px; font-size: 1.375rem; } #probe, #haltplus { min-height: 44px; padding: 4px 8px; font-size: .9375rem; }
   .blatt { left: 0; right: auto; width: min(440px, 100vw); max-height: 100dvh; height: 100dvh; border-radius: 0; } .klein-blatt { height: auto; border-radius: 0 16px 0 0; }
   #schild { right: auto; width: 340px; padding: 13px 15px; gap: 0 10px; } #pfeil { width: 66px; height: 66px; } #entfernung { font-size: 2.625rem; } #anweisung { font-size: 1.1875rem; } #strassenname { font-size: 1.0625rem; } #danach { font-size: 1rem; margin-top: 6px; padding-top: 6px; }
   #fahrleiste { right: auto; left: max(8px, var(--sl)); bottom: max(8px, var(--su)); width: 340px; padding: 10px 12px; border-radius: 13px; } #fahrleiste dd { font-size: 1.3125rem; } #fahrleiste dt { font-size: .75rem; } #fahrleiste .knopf, #ende { height: 52px; min-height: 52px; } #f-reichweite svg { width: 18px; height: 18px; }

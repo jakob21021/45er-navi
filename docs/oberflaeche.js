@@ -109,6 +109,6 @@ export function pfeil(h) {
   if (!w) return '<path d="M24 46V18"/><path d="M10 21 24 3l14 18z" fill="currentColor" stroke="none"/>';
   // Schaft hoch, dann in Fahrtrichtung knicken; bei scharfen Kurven knickt er weiter oben, damit die Spitze Platz hat
   const r = w * Math.PI / 180, dx = Math.sin(r), dy = -Math.cos(r), scharf = Math.abs(w) > 100, x = 24 - Math.sign(w) * (scharf ? 13 : Math.min(9, Math.abs(dx) * 10)), y = scharf ? 10 : Math.abs(w) > 60 ? 22 : 27, n = v => v.toFixed(1);
-  const ex = x + dx * (scharf ? 18 : 13), ey = y + dy * (scharf ? 18 : Math.abs(w) > 60 ? 13 : 9), h = scharf ? 10 : 12;
-  return `<path d="M${n(x)} 46V${y}L${n(ex)} ${n(ey)}" stroke-linejoin="round"/><g transform="translate(${n(ex)} ${n(ey)}) rotate(${w})"><path d="M-${h} 1 0-15 ${h} 1z" fill="currentColor" stroke="none"/></g>`;
+  const ex = x + dx * (scharf ? 18 : 13), ey = y + dy * (scharf ? 18 : Math.abs(w) > 60 ? 13 : 9), halb = scharf ? 10 : 12;
+  return `<path d="M${n(x)} 46V${y}L${n(ex)} ${n(ey)}" stroke-linejoin="round"/><g transform="translate(${n(ex)} ${n(ey)}) rotate(${w})"><path d="M-${halb} 1 0-15 ${halb} 1z" fill="currentColor" stroke="none"/></g>`;
 }

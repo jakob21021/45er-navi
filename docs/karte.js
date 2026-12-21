@@ -207,7 +207,7 @@ export class Karte {
     const c = this.m.getContainer(), eng = (a, b, voll) => Math.min(1, Math.max(0, voll - 90) / Math.max(1, a + b)); // nie mehr Rand als Platz
     const h = eng(oben, unten, c.clientHeight), w = eng(links, rechts, c.clientWidth);
     this.m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    this.m.fitBounds(g, { padding: { top: oben * h + 34, bottom: unten * h + 26, left: links * w + 30, right: rechts * w + 30 }, bearing: 0, pitch: 0, maxZoom: 16, duration: this.ruhig.matches ? 0 : 700 });
+    this.m.fitBounds(g, { padding: { top: oben * h + 34, bottom: unten * h + 44, left: links * w + 30, right: rechts * w + 30 }, bearing: 0, pitch: 0, maxZoom: 16, duration: this.ruhig.matches ? 0 : 700 });
   }
   gezogen() {
     if (this.lage) { this.folgt = false; clearTimeout(this.wieder); this.wieder = setTimeout(() => this.folge(), 9000); }
