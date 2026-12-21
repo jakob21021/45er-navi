@@ -10,7 +10,7 @@ Gilt für alle Sitzungen, die parallel an diesem Projekt arbeiten.
 - Nur kostenlose Dienste. Höchstens eine Anfrage pro Sekunde und Dienst, keine Massenabfragen.
 - Nichts erfinden: Fahrzeugdaten, Verbrauchswerte und Testergebnisse brauchen eine Quelle oder heißen ausdrücklich „Schätzung“ oder „simuliert“.
 - Die Routensperre darf nie schwächer werden. Kein Rückfall auf eine normale Autoroute.
-- Tests ohne Internet: `node --test tests/`. Tests mit Internet getrennt unter `tests/online/`.
+- Tests ohne Internet: `node --test tests/*.test.mjs`. Tests mit Internet getrennt unter `tests/online/`.
 
 ## Pakete
 | Paket | Inhalt | Dateien |
