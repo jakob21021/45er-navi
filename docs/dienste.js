@@ -41,8 +41,11 @@ async function hole(url, { signal, limit = ZEITEN.limit, ...wahl } = {}) {
   return { ok: a.ok, status: a.status, text: await a.text() };
 }
 
+const ABSAGE = /not mapped|not found|no track|island/i; // BRouter: hier gibt es keinen Weg
+
 // Fragt BRouter und wiederholt bei Zeitüberschreitung, Netzfehler oder Überlastung, mit wachsender Pause.
-async function frage(url, wahl, ende) {
+// Kennt der Server das Profil nicht mehr, kommt ein leeres „500“. leerZurueck gibt das an den Aufrufer weiter.
+async function frage(url, { leerZurueck, ...wahl }, ende) {
   let fehler;
   for (let versuch = 0; versuch < VERSUCHE; versuch++) {
     const rest = ende - Date.now();
@@ -50,8 +53,10 @@ async function frage(url, wahl, ende) {
     if (versuch) await warte(ZEITEN.pause * versuch, wahl.signal);
     try {
       const a = await hole(url, { ...wahl, limit: Math.max(1, Math.min(ZEITEN.limit, ende - Date.now())) });
-      if ((a.text.startsWith('{') || !/watchdog|busy|timeout/i.test(a.text)) && a.status < 500 && a.status !== 429) return a;
+      // Fertig ist nur eine Antwort mit Daten oder eine bekannte Absage. Alles andere ist eine Störung, also noch einmal.
+      if (a.ok && a.text.trimStart().startsWith('{') || ABSAGE.test(a.text) || leerZurueck && (/profile/i.test(a.text) || !a.text.trim())) return a;
       fehler = new RoutenFehler('ueberlastet', 'Der Routendienst ist gerade überlastet. Versuch es gleich noch einmal.');
+      fehler.antwort = `${a.status} ${a.text.slice(0, 200)}`; // zum Nachsehen
     } catch (e) {
       if (wahl.signal?.aborted) throw e; // von außen abgebrochen, kein Fehler
       if (globalThis.navigator?.onLine === false) throw new RoutenFehler('netz', 'Du bist offline. Für eine neue Route brauchst du Internet.');
@@ -116,10 +121,10 @@ export async function berechne(start, ziel, vmax, wahl = {}) {
     // Unter 35 rechnet das Fahrmodell von BRouter falsch. Die Zeit für langsamere Fahrzeuge stellt baueStrecke richtig.
     const url = `${BROUTER}?lonlats=${[start, ...zwischen, ziel].map(p).join('|')}&profile=${id}&alternativeidx=0&format=geojson&timode=2`
       + `&profile:vmax=${Math.max(35, vmax)}&profile:art=${ARTEN[art]}` + (nogos && '&nogos=' + nogos);
-    const a = await frage(url, { signal }, ende);
+    const a = await frage(url, { signal, leerZurueck: !erneuert }, ende);
     if (!a.ok || !a.text.startsWith('{')) {
-      if (/profile/i.test(a.text) && !erneuert) { id = await profil(true, signal, ende); erneuert = true; versuch--; continue; }
-      if (/not mapped|not found|no track|island/i.test(a.text)) throw nogos
+      if (!erneuert && !ABSAGE.test(a.text)) { id = await profil(true, signal, ende); erneuert = true; versuch--; continue; }
+      if (ABSAGE.test(a.text)) throw nogos
         ? new RoutenFehler('gesperrt', 'Um die gesperrten Stellen herum gibt es keine erlaubte Route.')
         : new RoutenFehler('keine-strasse', 'Zu diesem Ort gibt es keine erlaubte Straße. Wähle einen Punkt näher an einer Straße.');
       throw new RoutenFehler('dienst', 'Der Routendienst konnte diese Route nicht berechnen.');

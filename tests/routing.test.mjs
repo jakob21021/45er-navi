@@ -100,8 +100,8 @@ test('Hochladen des Profils: Zeitüberschreitung wird wiederholt', async () => {
   const s = await D.berechne(START, ZIEL, 45);
   assert.equal(s.pruefung.stufe, 'geprueft'); assert.equal(rufe.filter(u => u.endsWith('/profile')).length, 3);
 });
-test('Route: Zeitüberschreitung, Watchdog und 503 werden wiederholt', async () => {
-  antworten = [haengt, text('operation killed by thread-priority-watchdog', 400), text('', 503), text(schein(GUT))];
+test('Route: Zeitüberschreitung, Watchdog und unbekannte Antworten werden wiederholt', async () => {
+  antworten = [haengt, text('operation killed by thread-priority-watchdog', 400), text('<html>Störung</html>', 404), text(schein(GUT))];
   assert.equal((await D.berechne(START, ZIEL, 45)).art, 'schnell'); assert.equal(routen().length, 4);
 });
 test('Meldung je Ursache', async () => {
@@ -111,8 +111,8 @@ test('Meldung je Ursache', async () => {
   antworten = [text('to-position not mapped in existing datafile', 400)]; await assert.rejects(D.berechne(START, ZIEL, 45), art('keine-strasse'));
 });
 test('abgelaufenes Profil wird einmal neu hochgeladen', async () => {
-  antworten = [text('error: profile custom_1 does not exist', 500), text('error: profile custom_1 does not exist', 400), text(schein(GUT))];
-  await D.berechne(START, ZIEL, 45); assert.equal(rufe.filter(u => u.endsWith('/profile')).length, 1);
+  antworten = [text('', 500), text('', 500), text(schein(GUT))]; // so antwortet brouter.de wirklich
+  await D.berechne(START, ZIEL, 45); assert.equal(rufe.filter(u => u.endsWith('/profile')).length, 1); assert.equal(routen().length, 3);
 });
 test('Abbruch von außen beendet sofort', async () => {
   const c = new AbortController(); antworten = [haengt]; setTimeout(() => c.abort(), 10);
