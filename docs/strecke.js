@@ -1,6 +1,8 @@
 // Rechnen mit Strecken: ohne Bildschirm und ohne Internet, dadurch leicht testbar.
 // Ein Punkt ist immer [Längengrad, Breitengrad].
 
+import { leseMerkmale, tempolimit, pruefe } from './pruefung.js';
+
 const GRAD = 111320; // Meter pro Breitengrad
 
 export function abstand(a, b) {
@@ -14,10 +16,11 @@ export function kurs(a, b) {
   return (Math.atan2(x, b[1] - a[1]) * 180 / Math.PI + 360) % 360;
 }
 
-// Antwort von BRouter -> unsere Strecke. vmax in km/h.
-export function baueStrecke(antwort, vmax) {
+// Antwort von BRouter -> unsere Strecke. vmax in km/h. zwischen = Zwischenziele als Punkte
+export function baueStrecke(antwort, vmax, zwischen = []) {
   const f = antwort.features[0];
   const punkte = f.geometry.coordinates.map(c => [c[0], c[1]]);
+  const hoehen = f.geometry.coordinates.map(c => Number.isFinite(c[2]) ? c[2] : null);
   const roh = f.properties.times || [];
   const meter = [0], zeit = [0];
   for (let i = 1; i < punkte.length; i++) {
@@ -27,17 +30,35 @@ export function baueStrecke(antwort, vmax) {
     meter.push(meter[i - 1] + m);
     zeit.push(zeit[i - 1] + Math.max(mindestens, (roh[i] ?? 0) - (roh[i - 1] ?? 0)));
   }
+  const laenge = meter.at(-1), dauer = zeit.at(-1);
+  const s = { punkte, hoehen, meter, zeit, laenge, dauer, hinweise: [], energie: Number(f.properties['total-energy']) || null };
+  s.abschnitte = leseAbschnitte(f.properties.messages, s);
+  s.limits = s.abschnitte.map(a => ({ bis: a.bis, limit: tempolimit(a.merkmale) }));
+  let ab = 0;
+  s.zwischen = zwischen.map(punkt => { ab = projiziere(s, punkt, ab).meter; return { punkt, meter: ab }; });
   // Kontrolle anhand der Kartendaten jedes Abschnitts
-  let verboten = 0, bis = 0;
-  const limits = [];
-  for (const z of f.properties.messages.slice(1)) {
-    const laenge = Number(z[3]), merkmale = z[9];
-    bis += laenge;
-    if (/(^| )motorroad=yes|(^| )highway=motorway/.test(merkmale)) verboten += laenge;
-    const t = merkmale.match(/(?:^| )maxspeed=(\d+)/);
-    limits.push({ bis, limit: t ? Number(t[1]) : null });
+  const { besonderheiten, ...pruefung } = pruefe(s.abschnitte, laenge, [0, ...s.zwischen.map(z => z.meter), laenge]);
+  s.pruefung = pruefung;
+  s.besonderheiten = besonderheiten;
+  s.verboten = pruefung.stellen.filter(x => x.stufe === 'abgelehnt').reduce((n, x) => n + x.bis - x.von, 0);
+  return s;
+}
+
+// Jede Zeile von BRouter beschreibt das Stück bis zu ihrem Punkt. Dieser Punkt liegt genau auf der Linie.
+function leseAbschnitte(zeilen = [], s) {
+  const aus = []; let i = 0, von = 0;
+  for (const z of zeilen.slice(1)) {
+    const lon = Number(z[0]) / 1e6, lat = Number(z[1]) / 1e6;
+    let k = i;
+    while (k < s.punkte.length && (Math.abs(s.punkte[k][0] - lon) > 2e-6 || Math.abs(s.punkte[k][1] - lat) > 2e-6)) k++;
+    if (k < s.punkte.length) i = k;
+    const bis = k < s.punkte.length ? s.meter[k] : Math.min(s.laenge, von + Number(z[3])); // Notweg über die Länge
+    const merkmale = leseMerkmale(z[9]), alt = aus.at(-1);
+    if (alt && JSON.stringify(alt.merkmale) === JSON.stringify(merkmale)) alt.bis = bis;
+    else aus.push({ von, bis, merkmale });
+    von = bis;
   }
-  return { punkte, meter, zeit, limits, verboten, laenge: meter.at(-1), dauer: zeit.at(-1), hinweise: [] };
+  return aus;
 }
 
 // Position auf die Linie setzen. Sucht nur zwischen vonM und bisM (Meter ab Start).
@@ -138,6 +159,8 @@ export function eigeneHinweise(s, liste = []) {
     if (nr === 13 || nr === 14) neu.push({ meter, art: 26, ausfahrt, text: `Im Kreisverkehr die ${ausfahrt}. Ausfahrt nehmen.` });
     else if (BEFEHL[nr]) neu.push({ meter, art: BEFEHL[nr][0], text: BEFEHL[nr][1] });
   }
+  (s.zwischen || []).forEach((z, i) => neu.push({ meter: z.meter, art: 4, text: 'Zwischenziel erreicht.', zwischen: i }));
+  neu.sort((a, b) => a.meter - b.meter);
   neu.push({ meter: s.laenge, art: 4, text: 'Du erreichst dein Ziel.' });
   s.hinweise = neu;
 }
