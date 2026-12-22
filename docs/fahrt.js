@@ -8,6 +8,7 @@ import { bedarfAbschnitt } from './reichweite.js';
 export const ANKUNFT = 25;          // m vor dem Ende gilt das Ziel als erreicht
 const NEU_ABSTAND = 12000;          // ms zwischen zwei Neuberechnungen, nach Fehlschlägen länger
 const NEU_HOECHSTENS = 60000;
+const NEU_WEG = 50;            // m, die man sich nach einer neuen Route bewegen muss, bevor wieder gerechnet wird
 const winkel = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 
 // ---------- Fahrt ----------
@@ -21,6 +22,7 @@ export class Fahrt {
     this.bedarfKm = vorher?.bedarfKm ?? 0;       // dasselbe mit Bergen, fürs Lernen der Reichweite
     this.echt = 0; this.berechnet = 0;           // fürs Lernen der Fahrzeit
     this.letzteNeu = -Infinity; this.fehlschlaege = 0;
+    this.anfrageOrt = null; this.neuOrt = null; // wo die letzte gelungene neue Route angefragt wurde
     this.setze(strecke, start);
   }
 
@@ -33,7 +35,7 @@ export class Fahrt {
   }
 
   neueStrecke(strecke) { // nach einer Neuberechnung
-    this.setze(strecke); this.fehlschlaege = 0;
+    this.setze(strecke); this.fehlschlaege = 0; this.neuOrt = this.anfrageOrt;
   }
 
   // Eine GPS-Messung verarbeiten. Gibt zurück, was die Anzeige braucht.
@@ -69,10 +71,12 @@ export class Fahrt {
   // Neu rechnen? Nach jedem Fehlschlag wird länger gewartet, damit der freie Dienst nicht überrannt wird.
   sollNeu(jetzt = Date.now()) {
     const pause = Math.min(NEU_HOECHSTENS, NEU_ABSTAND * 2 ** this.fehlschlaege);
+    // Steht man abseits jeder Straße (Parkplatz, Hof), käme dieselbe Route wieder: erst nach Ortswechsel
+    if (this.neuOrt && abstand(this.neuOrt, this.pos.punkt) < NEU_WEG) return false;
     return this.pos.daneben && jetzt - this.letzteNeu >= pause;
   }
-  neuBegonnen(jetzt = Date.now()) { this.letzteNeu = jetzt; }
-  neuGescheitert(jetzt = Date.now()) { this.letzteNeu = jetzt; this.fehlschlaege = Math.min(4, this.fehlschlaege + 1); }
+  neuBegonnen(jetzt = Date.now()) { this.letzteNeu = jetzt; this.anfrageOrt = this.pos.punkt; }
+  neuGescheitert(jetzt = Date.now()) { this.letzteNeu = jetzt; this.neuOrt = null; this.fehlschlaege = Math.min(4, this.fehlschlaege + 1); }
 
   // Zwischenziele, die noch vor uns liegen
   offeneZwischenziele() { return (this.strecke.zwischen || []).filter(z => z.meter > this.pos.meter + 5).map(z => z.punkt); }

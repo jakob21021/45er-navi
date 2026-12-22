@@ -118,3 +118,18 @@ test('Texte: Entfernung, Dauer, Spanne', () => {
   assert.equal(F.alsDauer(20), '1 min'); assert.equal(F.alsDauer(3900), '1 h 05 min'); assert.equal(F.alsKm(12340), '12,3');
   assert.equal(F.alsSpanne(31.8, 43.2), '31 bis 43 km'); assert.equal(F.alsSpanne(-4, 3), '0 bis 3 km'); assert.equal(F.alsSpanne(-9, -1), '0 km');
 });
+
+test('Abseits jeder Straße stehen: nicht immer wieder dieselbe neue Route anfragen', () => {
+  const s = echte(), f = new F.Fahrt(s, { uhr: () => T0 }), a = s.punkte[0];
+  const ort = [a[0], a[1] + 300 / 111320]; // 300 m neben der Strecke
+  let zeit = T0;
+  const stehe = p => { for (let i = 0; i < 6; i++) f.neu({ punkt: p, genau: 5, tempo: 0, kurs: null, zeit: zeit += 1000 }); };
+  stehe(ort); assert.ok(f.sollNeu(zeit));
+  f.neuBegonnen(zeit); f.neueStrecke(echte()); stehe(ort);
+  assert.ok(f.pos.daneben, 'auch die neue Route liegt weit weg');
+  assert.ok(!f.sollNeu(zeit + 600000), 'ohne Ortswechsel keine neue Anfrage');
+  stehe([ort[0], ort[1] + 80 / 111320]);
+  assert.ok(f.sollNeu(zeit + 600000), 'nach 80 m darf wieder gerechnet werden');
+  f.neuBegonnen(zeit); f.neuGescheitert(zeit);
+  assert.ok(f.sollNeu(zeit + 30000), 'nach einem Fehlschlag wird auch im Stand wieder versucht');
+});
