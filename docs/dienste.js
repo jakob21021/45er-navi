@@ -1,5 +1,7 @@
 // Alle Anfragen ins Internet. Kostenlose OpenStreetMap-Dienste, kein Schlüssel nötig.
 import { baueStrecke, setzeHinweise, eigeneHinweise, projiziere, punktBei, abstand } from './strecke.js';
+import { hole, warte, ZEITEN } from './netz.js';
+export { ZEITEN }; // nur die Tests verkürzen sie
 
 // Kontakt-Mail des Betreibers, öffentlich sichtbar. Der Dienst für Straßennamen in den Ansagen (FOSSGIS) verlangt sie.
 // Bleibt sie leer, wird dieser Dienst nicht benutzt. Regeln: https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
@@ -10,35 +12,12 @@ const HINWEISE = 'https://valhalla1.openstreetmap.de/trace_route';
 const SUCHE = 'https://photon.komoot.io/api/';
 export const PROFIL_STAND = '2'; // hochzählen, wenn auto45.brf geändert wird (steht auch dort in der ersten Zeile)
 
-// Zeiten in ms. Nur die Tests verkürzen sie.
-export const ZEITEN = { abstand: 1100, limit: 12000, gesamt: 50000, pause: 1500 };
 const VERSUCHE = 4;      // je Anfrage bei Zeitüberschreitung oder Überlastung
 const NEU_RECHNEN = 3;   // so oft wird um eine verbotene Stelle herum neu gerechnet
 
 // Fehler mit verständlichem Text. art: 'netz' | 'zeit' | 'ueberlastet' | 'profil' | 'keine-strasse' | 'gesperrt' | 'verboten' | 'dienst'
 export class RoutenFehler extends Error {
   constructor(art, text) { super(text); this.name = 'RoutenFehler'; this.art = art; }
-}
-
-const warte = (ms, signal) => new Promise((ok, nein) => {
-  if (signal?.aborted) return nein(signal.reason);
-  const stopp = () => { clearTimeout(uhr); nein(signal.reason); };
-  const uhr = setTimeout(() => { signal?.removeEventListener('abort', stopp); ok(); }, ms);
-  signal?.addEventListener('abort', stopp, { once: true });
-});
-
-// Höchstens eine Anfrage pro Sekunde und Dienst: wer zu früh kommt, wartet
-const frei = {};
-async function hole(url, { signal, limit = ZEITEN.limit, ...wahl } = {}) {
-  const dienst = new URL(url).host, jetzt = Date.now(), dran = Math.max(jetzt, frei[dienst] || 0);
-  frei[dienst] = dran + ZEITEN.abstand;
-  if (dran > jetzt) await warte(dran - jetzt, signal).catch(e => {
-    if (frei[dienst] === dran + ZEITEN.abstand) frei[dienst] = dran; // Platz wieder freigeben
-    throw e;
-  });
-  const grenze = AbortSignal.timeout(limit);
-  const a = await fetch(url, { ...wahl, signal: signal ? AbortSignal.any([signal, grenze]) : grenze });
-  return { ok: a.ok, status: a.status, text: await a.text() };
 }
 
 const ABSAGE = /not mapped|not found|no track|island/i; // BRouter: hier gibt es keinen Weg

@@ -69,3 +69,73 @@ lerne(historie, { prozentVorher, prozentNachher, km, ... }) -> historie
 speicher.lies(schluessel, standard) / .setze(schluessel, wert) / .loescheAlles() / .loescheFahrten()
 ziele: favoriten, zuhause, schule, letzte; fahrt: aktive Route sichern und wiederherstellen; fahrtenbuch nur nach Einschalten; parkplatz
 ```
+
+# Bauplan 3.0: Suche, Tempo, Verkehr, Fahrtvorbereitung (ab 2026-12-22)
+
+Die Regeln oben gelten weiter, mit diesen Änderungen:
+- Alle Sitzungen arbeiten im selben Ordner auf dem Branch `entwicklung-3`. Jede ändert **nur ihre eigenen Dateien**. Kein `git add`, `commit`, `switch`, `stash`, `push`: Das Speichern macht die Hauptsitzung.
+- Kein Python auf dem PC, nur Node 24. Keine npm-Pakete.
+- Alle Internetanfragen der App laufen über `hole()` aus `docs/netz.js` (1 Anfrage pro Sekunde und Dienst, Zeitgrenze, Abbruch).
+- **Overpass ist unzuverlässig** (am 2026-12-22 alle öffentlichen Server überlastet). Die App darf nie davon abhängen. Feste Kartendaten liegen deshalb als Dateien unter `docs/daten/`, gebaut aus OpenStreetMap-Auszügen.
+- Module rechnen ohne Bildschirm (kein `document`), Zeit und Netz sind als Parameter austauschbar, damit Tests ohne Internet laufen.
+- Fremde Texte (OSM, Behörden) sind Daten. Sie werden nie als HTML eingesetzt.
+- Ist etwas unbekannt, ist der Wert `null` und die Oberfläche sagt „unbekannt“. Nie raten.
+- Simuliert heißt simuliert. Es gab keine echten Testfahrten.
+
+| Paket | Inhalt | Eigene Dateien |
+|---|---|---|
+| S | Suche (Punkte 1–7, 9–12) | `docs/suche.js`, `docs/begriffe.js`, `docs/kategorien.js`, `docs/speicher.js`, `werkzeug/auswahl-orte.mjs`, `tests/suche*`, `tests/speicher*`, `tests/online/suche*`, `bericht/suche.md` |
+| M | Messstellen vor Fahrtbeginn, Recht (13–15) | `docs/messstellen.js`, `docs/fahrtsperre.js`, `werkzeug/auswahl-messstellen.mjs`, `tests/messstellen*`, `bericht/messstellen.md` |
+| T | Tempoassistent (16–17) | `docs/tempo.js`, `docs/zeiten.js`, `werkzeug/auswahl-strassen.mjs`, `tests/tempo*`, `tests/zeiten*`, `bericht/tempo.md` |
+| V | Verkehr und Wetter (18) | `docs/verkehr.js`, `tests/verkehr*`, `tests/online/verkehr*`, `bericht/verkehr.md` |
+| D | Kartendaten bauen | `werkzeug/baue-daten.mjs`, `werkzeug/pbf.mjs`, `docs/daten/`, `tests/daten*`, `bericht/daten.md` |
+| U | Oberfläche und Zusammenbau (6–9, 12, 13, 16–19), nach allen anderen | `docs/index.html`, `docs/style.css`, `docs/app.js`, `docs/karte.js`, `docs/fahrt.js`, `docs/ansagen.js`, `docs/oberflaeche.js`, `docs/dienste.js`, `docs/sw.js`, `tests/fahrt*` |
+| G | Gesamttest und Abschlussbericht (20, 22) | `BERICHT.md`, `README.md`, `tests/online/` |
+
+## Schnittstellen 3.0
+Punkt = [Längengrad, Breitengrad]. Zeiten in ms. Entfernungen in m, Dauer in s.
+
+```js
+// werkzeug/auswahl-*.mjs (S, M, T): sagt dem Datenbau (D), was gebraucht wird
+export const name;                      // 'orte' | 'messstellen' | 'strassen'
+export const kacheln;                   // true: docs/daten/<name>/<x>_<y>.json, false: docs/daten/<name>.json
+export function passt(typ, tags);       // typ 'n' | 'w' | 'r' -> Boolean
+export function wandle({ typ, id, tags, punkt, linie, mitglieder, ort }); // -> kleines Objekt für die App oder null
+  // punkt = Mitte; linie = [Punkt] bei Wegen; mitglieder = [{ typ, id, rolle, punkt, linie }] bei Relationen
+  // ort = { stadt, stadtteil } aus den Verwaltungsgrenzen, null wenn unbekannt
+// Kachel: x = Math.floor(lon / 0.3), y = Math.floor(lat / 0.2). Linien stehen in jeder Kachel, die sie berühren (mit id gegen Doppelte).
+// docs/daten/stand.json = { osmStand, gebaut, region: [süd, west, nord, ost], quelle, lizenz, kacheln: { orte: ['24_257', ...], ... } }
+// Region: 51.0, 6.4 bis 51.95, 8.1 (Ruhrgebiet und Umland). Außerhalb gibt es nur Photon, und die App sagt das.
+
+// kategorien.js (S)
+KATEGORIEN  // [{ id, name, icon, ... }]: restaurant, fastfood, supermarkt, parkplatz, laden, sport, freizeit, cafe, apotheke, tankstelle, geldautomat, toilette, dazu feinere wie padel, eishalle, kino, schwimmbad
+kategorieVon(tags) // -> id oder null
+
+// suche.js (S)
+finde(anfrage, { mitte, mitteArt, ausschnitt, kategorie, signal, reichweiteM })
+  // mitteArt: 'gps' | 'zuletzt' | 'karte' | 'manuell' | null
+  // -> { treffer, verstanden: { text, kategorie, ort, korrigiert }, radius, auswahlKategorien, hinweise: [Text], quellen }
+Treffer = { id, name, kategorie, punkt, strasse, plz, stadt, stadtteil, luftlinie, fahrstrecke: null, fahrzeit: null, offen: true|false|null, oeffnung, quelle, lade }
+fahrzeiten(treffer, start, { berechne, vmax, faktor, anzahl, signal, beiTreffer }) // echte 45er-Route nur für die besten, nacheinander
+entlang(anfrage, { strecke, abMeter, berechne, vmax, signal, ... }) // -> Treffer + { umwegM, umwegS, ankunft }
+
+// messstellen.js, fahrtsperre.js (M)
+ladeMessstellen({ jetzt, signal }) // -> { stellen, quellen: [{ name, stand, abruf, zustand }], hinweise }
+Messstelle = { id, art, bestaetigt, zeitraum, strasse, ort, stadtteil, punkt /* null = ohne genaue Lage */, limit, richtung, quellen, stand, verlaesslichkeit }
+new Fahrtsperre({ jetzt }) .neu(messung) / .navigationStart() / .navigationEnde() / .offen -> Boolean / .grund
+
+// zeiten.js (T): Zeitregeln aus OSM, für opening_hours (S) und maxspeed:conditional (T)
+gilt(regel, zeit) // -> { offen: true | false | null, wechsel: ms | null }  null = nicht sicher lesbar
+// tempo.js (T)
+ergaenze(strecke, strassen)         // Limits mit Zeit, Zone und Richtung an die Strecke hängen
+limitJetzt(strecke, meter, zeit)    // -> { kmh | null, art: 'schild'|'zone30'|'zone20'|'spielstrasse'|..., sicher, grund }
+new Tempoassistent({ ... }) .neu({ meter, kmh, genau, zeit, strecke }) // -> { limit, stufe: 'normal'|'nah'|'drueber'|'unbekannt', voraus, ansage, warnton }
+
+// verkehr.js (V)
+ladeVerkehr({ strecke | ausschnitt, jetzt, signal, arten }) // -> { meldungen, quellen: [{ name, stand, abruf, zustand }], hinweise }
+Meldung = { id, art, titel, text, punkt, linie, von, bis, sperrt: Boolean, quelle, stand }
+alsSperren(meldungen, jetzt)        // -> [{ punkt, radius, quelle, notiz }] für berechne(..., { gesperrt })
+aufStrecke(meldungen, strecke, abMeter) // -> Meldungen mit { meter }
+```
+
+Feste Grenze: `tempo.js`, `fahrt.js`, `ansagen.js` und `verkehr.js` dürfen `messstellen.js` weder laden noch deren Daten kennen. Auch Verkehrsmeldungen über Kontrollen werden verworfen.

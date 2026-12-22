@@ -9,7 +9,7 @@ const MAX_KACHELN = 600;              // nur was angesehen wurde, älteste flieg
 const GEDULD = 4000;                  // ms, dann nimmt er bei lahmem Netz die Kopie
 
 // Ohne diese Dateien startet die App offline nicht.
-const PFLICHT = ['./', 'index.html', 'style.css', 'app.js', 'oberflaeche.js', 'karte.js', 'fahrzeugsymbol.js', 'fahrt.js', 'dienste.js', 'strecke.js', 'pruefung.js',
+const PFLICHT = ['./', 'index.html', 'style.css', 'app.js', 'oberflaeche.js', 'karte.js', 'fahrzeugsymbol.js', 'fahrt.js', 'dienste.js', 'netz.js', 'strecke.js', 'pruefung.js',
   'gps.js', 'ansagen.js', 'fahrzeuge.js', 'reichweite.js', 'speicher.js', 'auto45.brf', 'manifest.webmanifest', 'icon.svg', 'icon.png'];
 const FREMD = ['https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css'];
 const KARTE = 'https://tiles.openfreemap.org';
