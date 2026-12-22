@@ -13,6 +13,13 @@ Stand: 2026-12-22. Nichts wurde im Auto oder auf dem iPhone ausprobiert, alle St
 - Beim Tippen: Namen höchstens 25 km um Standort oder genannten Ort, Kategorien höchstens 50 km. Das ganze Verzeichnis lädt nur eine abgeschickte Suche.
 - Stichprobe mit echten Daten und ausgefallenem Photon: Städte, Stadtteile, PLZ und Rathaus-Anschriften ohne Anfrage in unter 0,5 s (am PC). Nur eine Suche ohne jeden Treffer wartet einmal 6 s.
 
+## Eingaben
+- „offene Apotheke“, „die jetzt offen haben“: zuerst sicher offene in der Nähe (10 km), dann unbekannte (`offen === null`), geschlossene fallen weg. `verstanden.nurOffen` sagt der Oberfläche, dass gefiltert wurde.
+- Frühere Namen aus OpenStreetMap (`old_name`) werden nicht übernommen, sonst zeigt „Mecces“ den heutigen Nachmieter.
+- Vertauschte Buchstaben und fehlende Umlautpunkte werden bei bekannten Begriffen erkannt („Bakcerei“), Orts- und Straßennamen bleiben.
+- „Rathaus Castrop-Rauxel“: Wer genau so heißt, steht vorn.
+- Bei Kategorie und Marke erscheint nichts über 50 km, solange es Näheres gibt.
+
 ## Quellenvergleich
 | Quelle | Aktualität | Abdeckung | Kosten / Schlüssel | Lizenz | Regeln | Ergebnis |
 |---|---|---|---|---|---|---|

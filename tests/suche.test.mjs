@@ -70,7 +70,7 @@ test('Auswahl für das Ortsverzeichnis: nichts Privates, Padel ohne passenden Na
   }
   assert.ok(passt('w', { amenity: 'parking', access: 'no', motorcar: 'yes' }));
   const e = wandle({ typ: 'w', id: 7, punkt: [7.123456789, 51.5], ort: { stadt: 'Teststadt', stadtteil: null },
-    tags: { leisure: 'sports_centre', sport: 'padel', name: 'Tennishalle Erfunden', alt_name: 'TH;Die Halle', 'addr:street': 'Testweg', 'addr:housenumber': '2', operator: 'Verein' } });
+    tags: { leisure: 'sports_centre', sport: 'padel', name: 'Tennishalle Erfunden', alt_name: 'TH;Die Halle', old_name: "McDonald's", 'addr:street': 'Testweg', 'addr:housenumber': '2', operator: 'Verein' } });
   assert.deepEqual(e, { i: 'w7', p: [7.12346, 51.5], n: 'Tennishalle Erfunden', b: 'Verein', a: ['TH', 'Die Halle'], k: 'padel', s: 'Testweg 2', o: 'Teststadt' });
   assert.equal(wandle({ typ: 'n', id: 1, tags: { shop: 'bakery' }, punkt: null }), null);
 });
@@ -285,6 +285,57 @@ test('beim Tippen wird nie das ganze Verzeichnis geladen', async () => {
   assert.ok(!n.geladen.some(p => /21_255|26_259/.test(p)), n.geladen.join());
   await n.finde('Gibtesnicht', { ...hier, abgeschickt: true });
   assert.ok(n.geladen.some(p => p.includes('21_255')));
+});
+
+// ---------- Fehler aus dem Browsertest ----------
+function kleinesVerzeichnis(eintraege, antworten = []) {
+  const je = {};
+  for (const e of eintraege) (je[kachelVon(e.p)] ??= []).push(e);
+  const lade = async pfad => pfad.endsWith('stand.json') ? { region: [51, 6.4, 51.95, 8.1], kacheln: { orte: Object.keys(je) } }
+    : pfad.endsWith('ortsnamen.json') ? { orte: [['Teststadt', ...ost(1), null, 50]], plz: {} } : je[pfad.match(/([\d_]+)\.json$/)[1]];
+  return baueSuche({ hole: netz(() => antworten).hole, lade, jetzt: () => JETZT });
+}
+
+test('Füllwörter und "offen": Kategorie erkannt, offene zuerst, unbekannte danach, geschlossene weg', async () => {
+  for (const q of ['offene Apotheke in der Nähe', 'jetzt offene Apotheken', 'Apotheke die jetzt offen hat', 'nächste geöffnete Apotheke hier', 'suche eine offene Apotheke'.replace('suche eine ', '')]) {
+    const v = verstehe(q);
+    assert.deepEqual([v.kategorie, v.nurKategorie, v.nurOffen], ['apotheke', true, true], q);
+  }
+  assert.deepEqual([verstehe('Apotheke in der Nähe').nurOffen, verstehe('Apotheke in der Nähe von Herne').ort], [false, 'Herne']);
+  assert.equal(verstehe('Offene Kirche Teststadt').text, 'Offene Kirche Teststadt'); // gehört zum Namen
+  const s = kleinesVerzeichnis([
+    { i: 'n1', p: ost(.2), n: 'Zu-Apotheke', k: 'apotheke', h: 'Mo-Su 03:00-04:00' },
+    { i: 'n2', p: ost(.3), n: 'Frage-Apotheke', k: 'apotheke' },
+    { i: 'n3', p: ost(3), n: 'Auf-Apotheke', k: 'apotheke', h: 'Mo-Su 00:00-24:00' },
+  ]);
+  const r = await s.finde('offene Apotheke in der Nähe', hier);
+  assert.deepEqual(r.treffer.map(t => [t.id, t.offen]), [['n3', true], ['n2', null]]);
+  assert.equal(r.verstanden.nurOffen, true);
+  assert.match(r.hinweise.join(), /nicht sicher offen/);
+});
+
+test('Vertauschte Buchstaben, auch ohne Umlaut; echte Namen bleiben', () => {
+  for (const q of ['Bakcerei', 'Backerei', 'Bäkcerei', 'Apotehke', 'Tnakstelle']) assert.equal(verstehe(q).nurKategorie, true, q);
+  assert.equal(verstehe('Bakcerei').kategorie, 'baeckerei');
+  for (const q of ['Bakenweg', 'Meckel', 'Backerstraße', 'Bakcerei Schmitz']) assert.equal(verstehe(q).text, q, q);
+});
+
+test('genauer Name vor näherem Teiltreffer', async () => {
+  const s = kleinesVerzeichnis([
+    { i: 'n1', p: ost(1.1), n: 'Gesundheitsamt', k: 'rathaus', o: 'Teststadt' },
+    { i: 'n2', p: ost(2.5), n: 'Rathaus Teststadt', k: 'rathaus', o: 'Teststadt' },
+  ]);
+  assert.deepEqual((await s.finde('Rathaus Teststadt', hier)).treffer.map(t => t.id), ['n2', 'n1']);
+  assert.equal((await s.finde('Rathaus', hier)).treffer[0].id, 'n2');
+});
+
+test('allgemeine Suche: Fernes nie vor Nahem', async () => {
+  const fern = feature('Apotheke Weitweg', [10, 53], { osm_value: 'pharmacy' });
+  const nah = feature('Apotheke Nah', ost(2), { osm_value: 'pharmacy' });
+  const s = baueSuche({ hole: netz(() => [fern, nah]).hole, lade: async () => null });
+  assert.deepEqual((await s.finde('Apotheke', hier)).treffer.map(t => t.name), ['Apotheke Nah']);
+  const namen = baueSuche({ hole: netz(() => [feature('Weitweg Testladen', [10, 53]), feature('Testladen Nah Dran', ost(2))]).hole, lade: async () => null });
+  assert.equal((await namen.finde('Testladen', hier)).treffer[0].name, 'Testladen Nah Dran');
 });
 
 const route = async (von, nach, vmax, wahl = {}) => {

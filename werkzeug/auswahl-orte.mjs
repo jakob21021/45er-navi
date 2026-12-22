@@ -54,7 +54,8 @@ export function wandle({ typ, id, tags, punkt, ort }) {
   if (n) e.n = n;
   if (tags.brand && tags.brand !== n) e.m = tags.brand;
   if (tags.operator && tags.operator !== n && tags.operator !== tags.brand) e.b = tags.operator;
-  const andere = [...new Set(['name', 'alt_name', 'short_name', 'old_name', 'official_name', 'loc_name']
+  // kein old_name: sonst findet "McDonald's" den Laden, der heute in den Räumen ist
+  const andere = [...new Set(['name', 'alt_name', 'short_name', 'official_name', 'loc_name']
     .flatMap(s => tags[s]?.split(';') ?? []).map(s => s.trim()).filter(s => s && s !== n && s !== e.m))];
   if (andere.length) e.a = andere;
   if (k.length) e.k = k.length > 1 ? k : k[0];

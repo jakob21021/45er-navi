@@ -146,9 +146,12 @@ function ohneDoppelte(liste) {
 
 // ---------- Rangfolge ----------
 const STRAFE = { passt: -3, adapter: 1, unbekannt: 1.5, nicht: 8 }; // Rocks-e: die Haushaltssteckdose zählt mehr als die Nähe
+const NAH = 10000, FERN = 50000; // m
 function rang(t) {
   const m = t.fahrzeit != null ? t.fahrzeit * 9 : t.abstand; // Fahrzeit (s) bei rund 9 m/s als Weg
-  return 10 * (t.guete ?? 1) - (m == null ? 0 : Math.log2(1 + m / 1000)) - (t.erreichbar === false ? 5 : 0)
+  // "offen" gewünscht: nah und sicher offen, dann nah und unbekannt, dann weiter weg; Fernes immer ganz hinten
+  const stufe = !t.nurOffen || t.offen === false ? 0 : (t.abstand ?? 0) <= NAH ? (t.offen ? 300 : 200) : t.offen ? 100 : 50;
+  return stufe - (t.fern ? 1000 : 0) + 10 * (t.guete ?? 1) - (m == null ? 0 : Math.log2(1 + m / 1000)) - (t.erreichbar === false ? 5 : 0)
     - (t.offen === false ? 1.5 : 0) - (STRAFE[t.lade?.stufe] ?? 0);
 }
 const erreichbar = (t, reichweiteM) => {
@@ -201,8 +204,13 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
   const inRegion = (s, p) => { const [sued, west, nord, ost] = s.region ?? [-90, -180, 90, 180]; return imKasten(p, [west, sued, ost, nord]); };
 
   // Einträge, die zur verstandenen Anfrage passen
-  function passende(liste, v) {
-    if (v.nurKategorie) return liste.filter(e => e.k && gehoertZu(e.k, v.kategorie)).map(e => ausEintrag(e, 1));
+  function passende(liste, v, anfrage = '') {
+    if (v.nurKategorie) {
+      // "Rathaus Castrop-Rauxel": der genaue Name zuerst; unter "Rathaus und Ämter" zählt, was so heißt
+      const rathaus = v.kategorie === 'rathaus' && normal(anfrage).includes('rathaus');
+      return liste.filter(e => e.k && gehoertZu(e.k, v.kategorie)).map(e => ausEintrag(e,
+        v.ort && guete(e, anfrage) >= .92 ? 1.6 : rathaus && !felder(e).worte.some(w => w.includes('rathaus')) ? .7 : 1));
+    }
     let aus = [];
     for (const e of liste) {
       let g = guete(e, v.text);
@@ -354,7 +362,7 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     let ort = null;
     const antwort = (treffer, radius = null) => ({
       treffer, radius, hinweise, quellen, mitteArt: mitte ? mitteArt : null, auswahlKategorien: v.auswahlKategorien,
-      verstanden: { text: v.text || kat(v.kategorie)?.name || '', kategorie: v.nurKategorie ? v.kategorie : null, ort: ort?.name ?? null, ortPunkt: ort?.punkt ?? null, korrigiert: v.korrigiert },
+      verstanden: { text: v.text || kat(v.kategorie)?.name || '', kategorie: v.nurKategorie ? v.kategorie : null, ort: ort?.name ?? null, ortPunkt: ort?.punkt ?? null, korrigiert: v.korrigiert, nurOffen: v.nurOffen },
     });
     if (!v.text && !v.kategorie && !v.ort) return antwort([]);
 
@@ -401,13 +409,15 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       const radien = rahmen ? [null] : !bezug ? (abgeschickt ? [Infinity] : []) : v.nurKategorie ? RADIEN : abgeschickt ? [...RADIEN, Infinity] : RADIEN_TIPPEN;
       for (const r of radien) {
         const k = r === null ? rahmen : r === Infinity ? ALLES : kasten(bezug, r);
-        liste = passende(await eintraege(s, [k], hinweise), v);
+        liste = passende(await eintraege(s, [k], hinweise), v, anfrage);
         if (r !== null && r !== Infinity) liste = liste.filter(t => abstand(bezug, t.punkt) <= r);
         radius = Number.isFinite(r) ? r : null;
         signal?.throwIfAborted();
+        if (v.nurOffen) for (const t of liste) if (t.oeffnung) t.offen = gilt(t.oeffnung, jetzt()).offen;
         // beim Laden weitersuchen, bis auch eine Haushaltssteckdose dabei ist (höchstens bis 25 km)
         const ladenFehlt = v.kategorie === 'laden' && r < 25000 && r !== null && !liste.some(t => t.lade.stufe === 'passt');
-        if (!ladenFehlt && liste.filter(t => t.guete >= .65 && t.lade?.stufe !== 'nicht').length >= GENUG) break;
+        if (!ladenFehlt && liste.filter(t => t.guete >= .65 && t.lade?.stufe !== 'nicht' && (!v.nurOffen || t.offen === true)).length >= GENUG) break;
+        if (v.nurOffen && r >= 25000) break; // nicht immer weiter, nur um Offenes zu finden
         if (!v.nurKategorie && r >= 25000 && liste.some(t => t.guete >= .85)) break; // der Name ist gefunden, nicht alles laden
       }
       if (liste.length) quellen.push('Ortsverzeichnis');
@@ -464,6 +474,17 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       if (ort) t.abstandOrt = t.abstand;
       if (t.oeffnung) t.offen = gilt(t.oeffnung, zeit).offen;
       t.erreichbar = erreichbar(t, reichweiteM);
+      if (v.nurOffen) t.nurOffen = true;
+    }
+    // Allgemeine Suchen (Kategorie, Marke): nichts Fernes, solange es Nahes gibt. Sonst höchstens nach hinten.
+    const allgemein = v.nurKategorie || !!v.marke || bekannterBegriff(v.text);
+    if (bezug && !v.adresse) for (const t of liste) if (t.abstand > FERN && (allgemein || t.guete < 1)) t.fern = true;
+    if (allgemein && liste.some(t => !t.fern)) liste = liste.filter(t => !t.fern);
+    if (v.nurOffen && liste.length) {
+      if (liste.some(t => t.offen !== false)) liste = liste.filter(t => t.offen !== false);
+      else hinweise.push('Gerade hat hier laut Daten nichts davon offen.');
+      if (!liste.some(t => t.offen === true)) hinweise.push('Ob offen ist, weiß die App hier nicht.');
+      else if (liste.some(t => t.offen === null)) hinweise.push('Treffer ohne Angabe sind nicht sicher offen.');
     }
     // erst ordnen, dann zusammenfassen: so bleibt von Doppelten der beste
     liste = ohneDoppelte(ordneTreffer(liste)).slice(0, MAX_TREFFER);
@@ -525,6 +546,7 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       return { ...t, seitlich: p.abstand, meter: p.meter, offen: t.oeffnung ? gilt(t.oeffnung, zeit).offen : null };
     });
     nah = nah.filter(t => t.meter >= abMeter - 200); // schon vorbei
+    if (v.nurOffen) nah = nah.filter(t => t.offen !== false);
     for (const grenze of [1000, 2500, 5000]) {
       const eng = nah.filter(t => t.seitlich <= grenze);
       if (eng.length >= anzahl || grenze === 5000) { nah = eng; break; }

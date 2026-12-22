@@ -70,10 +70,18 @@ const BEGRIFFE = new Map([
   ...tabelle(MARKEN, marke => ({ marke })),
   ...Object.entries(MEHRDEUTIG).map(([w, [auswahl, kategorie]]) => [normal(w), { auswahl, kategorie }]),
 ]);
+// Wer "Bäckerei" ohne Umlaut tippt ("Backerei"), meint dasselbe
+for (const [wort, b] of [...BEGRIFFE]) {
+  const ohne = wort.replace(/([aou])e/g, '$1');
+  if (!b.marke && ohne.length >= 5 && !BEGRIFFE.has(ohne)) BEGRIFFE.set(ohne, b);
+}
 const STADT = new Map(ORTE.map(o => [normal(o), o]));
 const VOR_ORT = new Set(['in', 'bei', 'beim', 'am', 'an', 'im', 'nahe', 'neben', 'vor', 'zum', 'zur', 'der', 'die', 'dem', 'den', 'das']);
 const UMGEBUNG = /\b(?:hier )?(?:in (?:der|meiner) naehe|in der umgebung|um die ecke|bei mir)\b|\b(?:der |die |das )?naechste[rsn]?\b|\bhier\b/g;
-const FUELL = /^(?:ich (?:will|moechte|muss) |wo (?:ist|kann ich|gibt es|gibts) |wo |navigiere (?:mich )?(?:zu|nach) |nach |zu |zum |zur )+/;
+const FUELL = /^(?:ich (?:will|moechte|muss|suche|brauche) (?:(?:eine[nm]?|ein) )?|wo (?:ist|kann ich|gibt es|gibts) |wo |suche (?:mir )?|finde (?:mir )?|zeige? (?:mir )?|gibt es (?:hier )?|navigiere (?:mich )?(?:zu|nach) |nach |zu |zum |zur )+/;
+// "die jetzt offen haben", "geöffnete", "offene": Wunsch nach Offenem. "jetzt", "gerade" sind nur Füllwörter.
+const OFFEN = /\b(?:(?:die|der|das|welche[rsn]?) )?(?:(?:jetzt|gerade|noch|aktuell) )*(?:(?:offen|geoeffnet|auf) (?:hat|haben|ist|sind)|offen(?:e[nrsm]?)?|geoeffnet(?:e[nrsm]?)?)\b/g;
+const JETZT = /\b(?:jetzt|gerade|aktuell)\b/g;
 // Kategorien, die man "bei" etwas sucht: alles Weitere ist der Ort
 const AN_EINER_STELLE = new Set(['parkplatz', 'laden', 'toilette', 'geldautomat', 'tankstelle']);
 const STRASSE = /(strasse|str|weg|platz|allee|ring|damm|gasse|hof|ufer|wall|chaussee|stiege|kamp|feld|heide)$/;
@@ -130,9 +138,20 @@ function findeBegriff(worte) {
         auswahlKategorien, adresse } */
 export function verstehe(anfrage, { korrigiere = true } = {}) {
   const roh = String(anfrage ?? '').trim().slice(0, 200);
-  const leer = { text: roh, kategorie: null, nurKategorie: false, marke: null, ort: null, korrigiert: null, unscharf: false, auswahlKategorien: [], adresse: false };
+  const leer = { text: roh, kategorie: null, nurKategorie: false, marke: null, ort: null, korrigiert: null, unscharf: false, auswahlKategorien: [], adresse: false, nurOffen: false };
   if (istAdresse(roh)) return { ...leer, adresse: true };
-  const n = normal(roh).replace(UMGEBUNG, ' ').replace(/\s+/g, ' ').trim().replace(FUELL, '').trim();
+  const glatt = t => t.replace(/\s+/g, ' ').trim().replace(FUELL, '').trim();
+  const n = glatt(normal(roh).replace(/\bin (?:der|meiner) (?:naehe|umgebung) (?:von|vom)\b/g, 'in').replace(UMGEBUNG, ' '));
+  // Die Wunschwörter fallen nur weg, wenn danach eine Kategorie oder Marke übrig bleibt (sonst gehören sie zum Namen)
+  const kurz = glatt(n.replace(OFFEN, ' ').replace(JETZT, ' '));
+  if (kurz !== n) {
+    const v = deute(roh, kurz, leer, korrigiere);
+    if (v.nurKategorie || v.marke || v.auswahlKategorien.length || BEGRIFFE.has(normal(v.text))) return { ...v, nurOffen: new RegExp(OFFEN.source).test(n) };
+  }
+  return deute(roh, n, leer, korrigiere);
+}
+
+function deute(roh, n, leer, korrigiere) {
   if (!n) return { ...leer, text: '' };
 
   // Originalschreibweise zu den Vergleichswörtern (für Namen und Orte)
