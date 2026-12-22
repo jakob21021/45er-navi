@@ -4,6 +4,9 @@
 const VOR = 'navi.';                       // trennt von anderen Seiten unter derselben Adresse
 const ALTE = ['vmax', 'ton', 'faktor'];    // Schlüssel der ersten Version
 const MAX_LETZTE = 10, MAX_HAEUFIG = 50, MAX_FAHRTEN = 2000, MAX_HISTORIE = 200;
+const MAX_SUCHEN = 20, MAX_ZEITEN = 30;
+// Wiederkehrend: mindestens 3 Fahrten am selben Wochentag zu ähnlicher Zeit, in den letzten 10 Wochen
+const MUSTER_MIN = 3, MUSTER_ALTER = 70 * 864e5, MUSTER_SPANNE = 60, VORSCHLAG_FENSTER = 90; // Minuten
 export const VERFALL_FAHRT = 3 * 3600e3;   // eine unterbrochene Fahrt wird 3 Stunden lang angeboten
 const MAX_IMPORT = 2e6;                    // Zeichen
 
@@ -18,7 +21,11 @@ const jaNein = x => typeof x === 'boolean' ? x : undefined;
 
 const ziel = x => istObjekt(x) && istPunkt(x.punkt) ? { name: text(x.name) || 'Ziel', ...(x.ort ? { ort: text(x.ort) } : {}), punkt: [...x.punkt] } : undefined;
 const zielOderNichts = x => x === null ? null : ziel(x);
-const oft = x => { const z = ziel(x); return z && { ...z, anzahl: istZahl(x.anzahl, 1) ? x.anzahl : 1, zeit: istZahl(x.zeit) ? x.zeit : 0 }; };
+const oft = x => {
+  const z = ziel(x), zeiten = Array.isArray(x?.zeiten) ? x.zeiten.filter(t => istZahl(t, 0)).slice(-MAX_ZEITEN) : [];
+  return z && { ...z, anzahl: istZahl(x.anzahl, 1) ? x.anzahl : 1, zeit: istZahl(x.zeit) ? x.zeit : 0, ...(zeiten.length ? { zeiten } : {}) };
+};
+const anfrage = x => istObjekt(x) && text(x.text).trim() ? { text: text(x.text).trim(), zeit: istZahl(x.zeit) ? x.zeit : 0 } : undefined;
 const sperre = x => istObjekt(x) && istPunkt(x.punkt) ? { id: text(x.id, 40), punkt: [...x.punkt], radius: istZahl(x.radius, 5, 2000) ? x.radius : 30, notiz: text(x.notiz), zeit: istZahl(x.zeit) ? x.zeit : 0 } : undefined;
 
 // Fahrtenbuch: nur diese Zahlen. Alles andere (vor allem GPS-Punkte) wird verworfen.
@@ -33,7 +40,8 @@ function fahrtEintrag(x) {
 const PRUEFER = {
   vmax: zahl(6, 45), ton: jaNein, faktor: zahl(0.5, 2),
   einstellungen: x => istObjekt(x) ? x : undefined,
-  zuhause: zielOderNichts, schule: zielOderNichts,
+  zuhause: zielOderNichts, schule: zielOderNichts, training: zielOderNichts,
+  suchen: liste(anfrage, MAX_SUCHEN),
   favoriten: liste(ziel, 100), letzte: liste(ziel, MAX_LETZTE), haeufig: liste(oft, MAX_HAEUFIG),
   sperren: liste(sperre, 200),
   parkplatz: x => istObjekt(x) && istPunkt(x.punkt) ? { punkt: [...x.punkt], zeit: istZahl(x.zeit) ? x.zeit : 0 } : undefined,
@@ -45,6 +53,24 @@ const PRUEFER = {
 };
 
 const nah = (a, b) => Math.abs(a[0] - b[0]) < 3e-4 && Math.abs(a[1] - b[1]) < 2e-4; // rund 20 m
+
+// Wiederkehrende Fahrten zu einem Ziel: { wochentag 0 = Sonntag, minute ab Mitternacht, anzahl }
+function muster(zeiten, jetzt) {
+  const tage = new Map(); // Wochentag -> Uhrzeiten, je Datum nur eine
+  for (const t of zeiten) {
+    if (jetzt - t > MUSTER_ALTER) continue;
+    const d = new Date(t), tag = tage.get(d.getDay()) || tage.set(d.getDay(), new Map()).get(d.getDay());
+    tag.set(d.toDateString(), d.getHours() * 60 + d.getMinutes());
+  }
+  const aus = [];
+  for (const [wochentag, je] of tage) {
+    const m = [...je.values()].sort((a, b) => a - b);
+    let beste = [];
+    for (let i = 0; i < m.length; i++) { const g = m.filter(x => x >= m[i] && x - m[i] <= MUSTER_SPANNE); if (g.length > beste.length) beste = g; }
+    if (beste.length >= MUSTER_MIN) aus.push({ wochentag, minute: beste[beste.length >> 1], anzahl: beste.length });
+  }
+  return aus;
+}
 
 // ---------- Wochen und Monate (Ortszeit) ----------
 export function monat(zeit) { const d = new Date(zeit); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
@@ -139,6 +165,7 @@ export function baueSpeicher(lager, jetzt = Date.now) {
   const ziele = {
     zuhause: () => lies('zuhause', null), setzeZuhause: z => z ? setze('zuhause', z) : loesche('zuhause'),
     schule: () => lies('schule', null), setzeSchule: z => z ? setze('schule', z) : loesche('schule'),
+    training: () => lies('training', null), setzeTraining: z => z ? setze('training', z) : loesche('training'),
     favoriten: () => lies('favoriten', []),
     neuerFavorit: z => !!ziel(z) && setze('favoriten', [...ziele.favoriten().filter(f => !nah(f.punkt, z.punkt)), z]),
     entferneFavorit: punkt => setze('favoriten', ziele.favoriten().filter(f => !nah(f.punkt, punkt))),
@@ -148,12 +175,34 @@ export function baueSpeicher(lager, jetzt = Date.now) {
       if (!ziel(z)) return false;
       setze('letzte', [z, ...ziele.letzte().filter(f => !nah(f.punkt, z.punkt))]);
       const alle = lies('haeufig', []), alt = alle.find(f => nah(f.punkt, z.punkt));
-      const neu = { ...z, anzahl: (alt?.anzahl || 0) + 1, zeit: jetzt() };
+      const neu = { ...z, anzahl: (alt?.anzahl || 0) + 1, zeit: jetzt(), zeiten: [...(alt?.zeiten || []), jetzt()].slice(-MAX_ZEITEN) };
       const rest = alle.filter(f => f !== alt).sort((a, b) => b.anzahl - a.anzahl || b.zeit - a.zeit);
       return setze('haeufig', [neu, ...rest.slice(0, MAX_HAEUFIG - 1)]); // das neue Ziel fällt nie heraus
     },
     haeufige: (n = 5) => lies('haeufig', []).filter(z => z.anzahl > 1).sort((a, b) => b.anzahl - a.anzahl || b.zeit - a.zeit).slice(0, n),
     vergiss(punkt) { for (const k of ['letzte', 'haeufig']) setze(k, lies(k, []).filter(f => !nah(f.punkt, punkt))); },
+    // Alle erkannten Muster, nur aus gemerkten Zielen: [{ ziel, wochentag, minute, anzahl }]
+    wiederkehrende: () => lies('haeufig', []).flatMap(z => muster(z.zeiten || [], jetzt())
+      .map(m => ({ ziel: { name: z.name, ...(z.ort ? { ort: z.ort } : {}), punkt: z.punkt }, ...m }))),
+    // Was passt gerade? Gleicher Wochentag, höchstens 90 Minuten daneben
+    vorschlaege(zeit = jetzt()) {
+      const d = new Date(zeit), minute = d.getHours() * 60 + d.getMinutes();
+      return ziele.wiederkehrende().filter(m => m.wochentag === d.getDay() && Math.abs(m.minute - minute) <= VORSCHLAG_FENSTER)
+        .sort((a, b) => b.anzahl - a.anzahl || Math.abs(a.minute - minute) - Math.abs(b.minute - minute));
+    },
+    // Nur die Fahrzeiten vergessen, das Ziel bleibt
+    vergissMuster: punkt => setze('haeufig', lies('haeufig', []).map(f => nah(f.punkt, punkt) ? { ...f, zeiten: [] } : f)),
+  };
+
+  // Letzte Suchanfragen, neueste zuerst
+  const suchen = {
+    liste: () => lies('suchen', []),
+    merke(eingabe) {
+      const a = anfrage({ text: eingabe, zeit: jetzt() });
+      return !!a && setze('suchen', [a, ...suchen.liste().filter(x => x.text.toLowerCase() !== a.text.toLowerCase())]);
+    },
+    entferne: eingabe => setze('suchen', suchen.liste().filter(x => x.text !== eingabe)),
+    loesche: () => loesche('suchen'),
   };
 
   const parkplatz = {
@@ -211,8 +260,8 @@ export function baueSpeicher(lager, jetzt = Date.now) {
     },
   };
 
-  // Alles, was verrät, wohin gefahren wurde. Zuhause, Schule, Favoriten, Parkplatz und Einstellungen bleiben.
-  const loescheFahrten = () => ['fahrten', 'aktiv', 'letzte', 'haeufig'].map(loesche).every(Boolean);
+  // Alles, was verrät, wohin gefahren wurde. Zuhause, Schule, Training, Favoriten, Parkplatz und Einstellungen bleiben.
+  const loescheFahrten = () => ['fahrten', 'aktiv', 'letzte', 'haeufig', 'suchen'].map(loesche).every(Boolean);
 
   function loescheAlles() {
     const eigene = alleSchluessel().filter(k => k.startsWith(VOR) || k.startsWith('profil-') || ALTE.includes(k));
@@ -249,7 +298,7 @@ export function baueSpeicher(lager, jetzt = Date.now) {
 
   return { lies, setze, loesche, loescheFahrten, loescheAlles, exportiere, importiere,
     zustand: () => ({ dauerhaft: !fehler, fehler }),
-    ziele, parkplatz, sperren, fahrt, akku, fahrtenbuch };
+    ziele, suchen, parkplatz, sperren, fahrt, akku, fahrtenbuch };
 }
 
 // ---------- Für die App ----------

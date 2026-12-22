@@ -1,0 +1,641 @@
+{
+ "hinweis": "Simulierte Standorte (Stadtmitte). Stand je Ort unter \"lauf\".",
+ "orte": {
+  "Castrop-Rauxel": {
+   "lauf": "2026-12-22T13:41",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 9,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 8,
+     "erster": "Padelworld Bochum",
+     "km": 8.9,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 8,
+     "erster": "Padelworld Bochum",
+     "km": 8.9,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.5,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.5,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 29,
+     "erster": "Rewe",
+     "km": 4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 18,
+     "erster": "Istanbul Grill",
+     "km": 0.8,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 5,
+     "erster": "Gysenberghalle",
+     "km": 4.8,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Filmwelt Herne",
+     "km": 6.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Parkplatz",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 28,
+     "erster": "Pallas Apotheke",
+     "km": 0.5,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (Restaurant Im schönen Wiesengrund)",
+     "km": 4.8,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Europaplatz 1, 44575 Castrop-Rauxel",
+     "ok": true,
+     "treffer": 1,
+     "erster": "Rathaus Castrop-Rauxel",
+     "km": 1,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  },
+  "Bochum": {
+   "lauf": "2026-12-22T13:41",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 9,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 9,
+     "erster": "PadelArea",
+     "km": 2.7,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 9,
+     "erster": "PadelArea",
+     "km": 2.7,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 8,
+     "erster": "McDonald's",
+     "km": 3.5,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 8,
+     "erster": "McDonald's",
+     "km": 3.5,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 20,
+     "erster": "REWE",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Antep Kebap Haus",
+     "km": 0,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 4,
+     "erster": "Gysenberghalle",
+     "km": 6.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 5,
+     "erster": "Capitol",
+     "km": 0.3,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Parkplatz",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Pluspunkt Apotheke",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (Stadtwerke Bochum)",
+     "km": 0.2,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Willy-Brandt-Platz 2, 44787 Bochum",
+     "ok": true,
+     "treffer": 1,
+     "erster": "Foyer Bürgerbüro",
+     "km": 0.1,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  },
+  "Dortmund": {
+   "lauf": "2026-12-22T13:41",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 8,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 10,
+     "erster": "Padel City Dortmund",
+     "km": 2.7,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 10,
+     "erster": "Padel City Dortmund",
+     "km": 2.7,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.6,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.6,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 27,
+     "erster": "REWE",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 30,
+     "erster": "City Döner",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 6,
+     "erster": "Eissportzentrum Westfalen",
+     "km": 2.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 5,
+     "erster": "Lichtspiel und Kunsttheater Schauburg",
+     "km": 0.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Tiefgarage Hansaplatz/Karstadt",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Adler Apotheke",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (Kulturvergnügen)",
+     "km": 0.3,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Friedensplatz 1, 44135 Dortmund",
+     "ok": true,
+     "treffer": 1,
+     "erster": "Rathaus",
+     "km": 0.3,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  },
+  "Herne": {
+   "lauf": "2026-12-22T13:41",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 8,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 9,
+     "erster": "Padelon Recklinghausen",
+     "km": 6.9,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 9,
+     "erster": "Padelon Recklinghausen",
+     "km": 6.9,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 11,
+     "erster": "McDonald's",
+     "km": 1.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 11,
+     "erster": "McDonald's",
+     "km": 1.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 9,
+     "erster": "REWE",
+     "km": 0.7,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 27,
+     "erster": "DoyDoy Kebap Haus",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 6,
+     "erster": "Gysenberghalle",
+     "km": 2.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 8,
+     "erster": "Filmwelt Herne",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Q-Park City-Center",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Pinguin Apotheke",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (Stadtwerke Bochum)",
+     "km": 4.1,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Friedrich-Ebert-Platz 2, 44623 Herne",
+     "ok": true,
+     "treffer": 1,
+     "erster": "Rathaus Herne",
+     "km": 0.4,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  },
+  "Recklinghausen": {
+   "lauf": "2026-12-22T13:41",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 9,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 8,
+     "erster": "Padelon Recklinghausen",
+     "km": 2.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 8,
+     "erster": "Padelon Recklinghausen",
+     "km": 2.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 8,
+     "erster": "McDonald's",
+     "km": 1.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 8,
+     "erster": "McDonald's",
+     "km": 1.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 9,
+     "erster": "Rewe Kramer",
+     "km": 1.3,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 17,
+     "erster": "Yee Döner",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 6,
+     "erster": "Gysenberghalle",
+     "km": 10,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Cineworld",
+     "km": 0.3,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Parkplatz",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 30,
+     "erster": "City-Apotheke",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (McDonald's)",
+     "km": 3.8,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Rathausplatz 3, 45657 Recklinghausen",
+     "ok": true,
+     "treffer": 1,
+     "erster": "Recklinghausen Rathaus",
+     "km": 0.3,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  },
+  "Essen": {
+   "lauf": "2026-12-22T13:42",
+   "verzeichnis": true,
+   "anfragen": 1,
+   "sekunden": 8,
+   "zeilen": [
+    {
+     "frage": "Padel",
+     "ok": true,
+     "treffer": 12,
+     "erster": "The Padellers",
+     "km": 1.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Paddle",
+     "ok": true,
+     "treffer": 12,
+     "erster": "The Padellers",
+     "km": 1.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "McDonald's",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Mecces",
+     "ok": true,
+     "treffer": 7,
+     "erster": "McDonald's",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "REWE",
+     "ok": true,
+     "treffer": 20,
+     "erster": "Rewe",
+     "km": 0.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Döner",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Haus des Döners",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Eishalle",
+     "ok": true,
+     "treffer": 7,
+     "erster": "Eissporthalle Essen-West",
+     "km": 2.4,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Kino",
+     "ok": true,
+     "treffer": 9,
+     "erster": "Lichtburg",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Parkplatz",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Centralgarage Kennedyplatz",
+     "km": 0.1,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Apotheke",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Dom Apotheke",
+     "km": 0.2,
+     "quelle": "osm"
+    },
+    {
+     "frage": "Ladestation",
+     "ok": true,
+     "treffer": 30,
+     "erster": "Ladestation (Mennekes)",
+     "km": 1.5,
+     "quelle": "osm",
+     "lade": "passt"
+    },
+    {
+     "frage": "Porscheplatz 1, 45127 Essen",
+     "ok": true,
+     "treffer": 2,
+     "erster": "Theater im Rathaus",
+     "km": 0.4,
+     "quelle": "osm",
+     "onlineFehler": true
+    }
+   ]
+  }
+ }
+}

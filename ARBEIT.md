@@ -89,7 +89,7 @@ Die Regeln oben gelten weiter, mit diesen Änderungen:
 | T | Tempoassistent (16–17) | `docs/tempo.js`, `docs/zeiten.js`, `werkzeug/auswahl-strassen.mjs`, `tests/tempo*`, `tests/zeiten*`, `bericht/tempo.md` |
 | V | Verkehr und Wetter (18) | `docs/verkehr.js`, `tests/verkehr*`, `tests/online/verkehr*`, `bericht/verkehr.md` |
 | D | Kartendaten bauen | `werkzeug/baue-daten.mjs`, `werkzeug/pbf.mjs`, `docs/daten/`, `tests/daten*`, `bericht/daten.md` |
-| U | Oberfläche und Zusammenbau (6–9, 12, 13, 16–19), nach allen anderen | `docs/index.html`, `docs/style.css`, `docs/app.js`, `docs/karte.js`, `docs/fahrt.js`, `docs/ansagen.js`, `docs/oberflaeche.js`, `docs/dienste.js`, `docs/sw.js`, `tests/fahrt*` |
+| U | Oberfläche und Zusammenbau (6–9, 12, 13, 16–19), nach allen anderen | `docs/index.html`, `docs/style.css`, `docs/app.js`, `docs/karte.js`, `docs/fahrt.js`, `docs/ansagen.js`, `docs/oberflaeche.js`, `docs/dienste.js`, `docs/sw.js`, neue Ansichtsdateien wie `docs/suchansicht.js`, `tests/fahrt*`, `tests/oberflaeche*`, `bericht/oberflaeche.md` |
 | G | Gesamttest und Abschlussbericht (20, 22) | `BERICHT.md`, `README.md`, `tests/online/` |
 
 ## Schnittstellen 3.0
