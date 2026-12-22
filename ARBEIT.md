@@ -19,7 +19,7 @@ Gilt für alle Sitzungen, die parallel an diesem Projekt arbeiten.
 | B | GPS-Tempo, Position auf der Straße, Ansagen | `docs/gps.js`, `docs/ansagen.js`, `tests/gps*`, `tests/ansagen*` |
 | C | Fahrzeugprofil und Reichweite | `docs/fahrzeuge.js`, `docs/reichweite.js`, `tests/reichweite*`, `FAHRZEUG.md` |
 | D | Speicher, Offline, iPhone- und Kostenrecherche | `docs/speicher.js`, `docs/sw.js`, `tests/speicher*`, `PLATTFORM.md` |
-| E | Oberfläche, Kamera, Fahrzeugsymbol, Zusammenbau (nach A bis D) | `docs/index.html`, `docs/style.css`, `docs/app.js`, `docs/karte.js`, `docs/fahrzeugsymbol.js` |
+| E | Oberfläche, Kamera, Fahrzeugsymbol, Zusammenbau (nach A bis D) | `docs/index.html`, `docs/style.css`, `docs/app.js`, `docs/karte.js`, `docs/fahrzeugsymbol.js`, `docs/fahrt.js`, `docs/oberflaeche.js`, `tests/fahrt*` |
 | F | Gesamttest und Abschlussbericht (nach E) | `BERICHT.md`, `README.md`, `tests/` |
 
 ## Schnittstellen
@@ -47,10 +47,21 @@ new Positionsfinder(strecke) .neu(messung) -> { meter, punkt, kurs, abstand, dan
 new Ansager(strecke, { haeufigkeit: 'wenig'|'normal'|'viel' }) .pruefe(meter, kmh) -> Text oder null
 sprich(text), stumm(an), entsperren()  // iOS braucht das erste Sprechen in einem Fingertipp
 
+// fahrt.js (E): Ablauf ohne Bildschirm, getestet. Uhrzeiten in ms.
+new Fahrt(strecke, { start, haeufigkeit, uhr, vorher }) .neu(messung) -> Lage + { kmh, angekommen, ansage }
+  .sollNeu() / .neuBegonnen() / .neuGescheitert() / .neueStrecke(strecke)  // wann neu gerechnet wird
+  .bilanz(), .neuerFaktor(alt), .rest, .restZeit, .limit
+vorschau, stelleVoraus, mussWenden, sperreVoraus, findeStrassenname, kameraZoom, Probefahrer, istNacht, alsKm/alsWeg/alsDauer/alsUhr/alsSpanne
+
+// oberflaeche.js (E): kleine Helfer für den Bildschirm
+$, baue, bild, oeffne/schliesse (Blätter), ziehbar, feder, auswahl, zaehler, pfeil
+
+// strecke.js, zusätzlich: nachpruefen(strecke) -> Strecke mit neuer Prüfung oder null; sperreAufRest(strecke, abMeter, gesperrt)
+
 // fahrzeuge.js, reichweite.js (C)
 FAHRZEUGE  // [{ id, name, vmax, reichweiteVoll, quellen, ... }]
 prognose({ strecke, rueck, stand: { prozent } | { km }, fahrzeug, reichweiteVoll, reserveKm, temperatur, heizung, historie })
-  // -> { jetztKm, bedarfKm, restKm, restVon, restBis, prozentAmZiel, ampel: 'gruen'|'gelb'|'rot', rueckfahrt: { moeglich, restKm, ampel }, gruende: [Text] }
+  // -> { heute: { jetztKm, restVon, restBis }, jetztKm, bedarfKm, restKm, restVon, restBis, prozentAmZiel, ampel: 'gruen'|'gelb'|'rot', rueckfahrt: { moeglich, restKm, ampel }, gruende: [Text] }
 lerne(historie, { prozentVorher, prozentNachher, km, ... }) -> historie
 
 // speicher.js (D)

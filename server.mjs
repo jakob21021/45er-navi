@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 const wurzel = path.resolve('docs');
-const typen = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.brf': 'text/plain' };
+const typen = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.brf': 'text/plain', '.txt': 'text/plain' };
 http.createServer((req, res) => {
   const weg = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const datei = path.join(wurzel, weg === '/' ? 'index.html' : weg);
