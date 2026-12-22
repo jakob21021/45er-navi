@@ -296,7 +296,7 @@ const ARTNAME = { schnell: 'Schnellste', kurz: 'Kürzeste', sparsam: 'Sparsamste
 async function plane() {
   if (!z.ziel) return;
   z.stopp?.abort(); const nr = ++z.auftrag, stopp = z.stopp = new AbortController(), aktuell = () => nr === z.auftrag;
-  Object.assign(z, { routen: [], wahl: 0, selbst: false }); wechsle('route'); zeigeRouten(); karte.zeigeRouten([]);
+  Object.assign(z, { routen: [], wahl: 0, selbst: false }); wechsle('route'); zeigeRouten(); karte.zeigeRouten([]); karte.zeigeLuftlinie(null);
   karte.zeigeHalte(z.ziel.punkt, z.zwischen.map(p => p.punkt)); routenMeldung('Route wird berechnet …');
   try {
     if (offline()) throw new Error('Du bist offline. Für eine neue Route brauchst du Internet.');
@@ -382,7 +382,7 @@ function losfahren({ strecke, probe = false, alt = null }) {
   entsperren(); stumm(!z.ton); bleibWach(); if (!probe) bleibeErhalten(); // direkt im Fingertipp, sonst bleibt iOS stumm
   z.stopp?.abort(); z.auftrag++;
   const stand = alt?.stand ?? speicher.akku.stand(), f = z.fahrt = { probe, strecke, ziel: z.ziel, start: alt?.start ?? z.start?.punkt ?? z.von ?? z.ort, stand, erster: alt?.erster ?? stand, prognose0: alt?.prognose0 ?? null, raffung: probe ? 2 : 1, letzte: null, rechnet: null, fehler: '', sperren: [], sichern: 0, namen: 0 };
-  if (probe) f.fahrer = new Probefahrer(strecke);
+  if (probe) f.fahrer = new Probefahrer(strecke); else holeWetter(z.ort ?? strecke.punkte[0]); // nach „Weiterfahren“ fehlt die Temperatur sonst
   const uhr = probe ? () => f.fahrer.zeit : Date.now;
   f.ablauf = new Fahrt(strecke, { haeufigkeit: e.haeufigkeit, uhr, start: alt ? alt.meter : null, vorher: alt?.bilanz ? { ...alt.bilanz, beginn: Date.now() - alt.bilanz.dauer * 1000 } : null });
   if (!f.prognose0 && stand) { const p = akkuFuer(strecke); f.prognose0 = { dauer: strecke.dauer * z.faktor, prozent: p && !p.fehler ? Math.max(0, p.jetztProzent - p.prozentAmZiel) : null }; } else f.prognose0 ??= { dauer: strecke.dauer * z.faktor, prozent: null };
