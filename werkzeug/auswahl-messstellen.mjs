@@ -34,7 +34,7 @@ export function passt(typ, tags) {
 
 export function wandle({ typ, id, tags, punkt, mitglieder = [], ort }) {
   if (!passt(typ, tags)) return null;
-  const gemeinsam = { i: typ + id, s: tags['addr:street'] || null, o: ort?.stadt, t: ort?.stadtteil };
+  const gemeinsam = { i: typ + id, s: tags['addr:street'] || ort?.strasse || null, o: ort?.stadt, t: ort?.stadtteil };
   if (typ === 'n') {
     if (!punkt) return null;
     const rot = String(tags.enforcement || '').includes('traffic_signals');

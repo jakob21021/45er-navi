@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { blockliste, kopfdaten, liesBlock, leseBlock } from '../werkzeug/pbf.mjs';
-import { baue, baueFlaechen, kachelVon, kachelnVon, mitte, ringe } from '../werkzeug/baue-daten.mjs';
+import { baue, baueFlaechen, kachelVon, kachelnVon, mitte, naechsteStrassen, ringe } from '../werkzeug/baue-daten.mjs';
 
 // ---------- PBF schreiben ----------
 const varint = v => { const a = []; while (v >= 128) { a.push(v % 128 + 128); v = Math.floor(v / 128); } a.push(v); return Buffer.from(a); };
@@ -64,8 +64,9 @@ const knoten = [
   { id: 20, p: [7.25, 51.48] }, { id: 21, p: [7.249, 51.48] },
   { id: 30, p: [7.19, 51.5] }, { id: 31, p: [7.21, 51.5] },
   { id: 40, p: [7.22, 51.47], tags: { railway: 'level_crossing' } },
+  { id: 50, p: [7.248, 51.48005] }, { id: 51, p: [7.252, 51.48005] }, // Straße 6 m neben der Messstelle n20
 ].sort((a, b) => a.id - b.id);
-const wege = [...rand, { id: 600, tags: { highway: 'residential', 'zone:maxspeed': 'DE:30' }, refs: [30, 31] }];
+const wege = [...rand, { id: 600, tags: { highway: 'residential', 'zone:maxspeed': 'DE:30' }, refs: [30, 31] }, { id: 601, tags: { highway: 'primary', name: 'Probestraße' }, refs: [50, 51] }];
 
 async function ordner(t) {
   const d = await mkdtemp(join(tmpdir(), 'daten-'));
@@ -106,6 +107,18 @@ test('Kachelzuordnung, Mitte, Ringe, Flächen', () => {
   assert.equal(in_([.5, .5]).length, 0);
 });
 
+test('Straßenname aus der Lage: Abstand, Richtung, Kreuzung', () => {
+  const wege = [
+    { name: 'Ostweg', linie: [[7.19, 51.5], [7.21, 51.5]] },
+    { name: 'Nordweg', linie: [[7.2, 51.49], [7.2, 51.51]] },
+  ];
+  const ecke = [7.2, 51.5];
+  assert.deepEqual(naechsteStrassen([
+    { p: ecke }, { p: ecke, grad: 270 }, { p: ecke, grad: 180 },
+    { p: [7.205, 51.5001] }, { p: [7.205, 51.5005] },
+  ], wege), ['Nordweg / Ostweg', 'Ostweg', 'Nordweg', 'Ostweg', null]);
+});
+
 test('Bau: Orte, Grenzen, Doppelte, Kacheln, Stand, gleiche Ausgabe', async t => {
   const d = await ordner(t), a = join(d, 'a.osm.pbf'), b = join(d, 'b.osm.pbf'), ziel = join(d, 'daten');
   await writeFile(a, pbf({ stand: STAND, knoten, wege, relationen }));
@@ -135,6 +148,7 @@ test('Bau: Orte, Grenzen, Doppelte, Kacheln, Stand, gleiche Ausgabe', async t =>
   const mess = await json(ziel, 'messstellen.json');
   assert.equal(mess.length, 1);
   assert.deepEqual([mess[0].i, mess[0].a, mess[0].o, mess[0].l], ['r950', 'tempo', 'Teststadt', 50]);
+  assert.equal(mess[0].s, 'Probestraße'); // aus der Lage abgeleitet
 
   const vorher = await readFile(join(ziel, 'stand.json'), 'utf8');
   await writeFile(join(ziel, 'orte', '1_1.json'), '[]'); // veraltete Kachel

@@ -21,6 +21,9 @@ export const QUELLE = 'OpenStreetMap-Mitwirkende, Auszüge von Geofabrik (downlo
 export const LIZENZ = 'Open Database License (ODbL) 1.0, © OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright';
 const MODULE = [orte, messstellen, strassen];
 const FEHLT = 0x7fffffff;
+// Kfz-Straßen, deren Name (ersatzweise Nummer) eine Messstelle ohne eigene Angabe bekommen kann
+const KFZ = /^((motorway|trunk|primary|secondary|tertiary)(_link)?|unclassified|residential|living_street|service|road)$/;
+const strassenName = t => KFZ.test(t.highway ?? '') ? (t.name || t.ref?.replaceAll(';', ', ') || null) : null;
 
 const auswahl = (typ, tags) => MODULE.reduce((m, x, i) => x.passt(typ, tags) ? m | 1 << i : m, 0);
 const istGrenze = t => t.boundary === 'administrative' && ['6', '8', '9', '10'].includes(t.admin_level) && !!(t['name:de'] || t.name);
@@ -52,7 +55,8 @@ if (!isMainThread && workerData?.rolle === 'datenbau') {
     } : durchgang === 'w' ? {
       weg(id, tags, refs) {
         const wahl = auswahl('w', tags), grenze = refs[0] === refs.at(-1) && (istGrenze(tags) || istPlz(tags));
-        if (wahl || grenze || suche(ids, id) >= 0) aus.push({ id, tags: wahl || grenze ? tags : null, refs: Float64Array.from(refs), wahl, grenze });
+        const strasse = strassenName(tags);
+        if (wahl || grenze || strasse || suche(ids, id) >= 0) aus.push({ id, tags: wahl || grenze ? tags : null, refs: Float64Array.from(refs), wahl, grenze, strasse });
       },
     } : {
       knoten(id, tags, lon, lat) {
@@ -198,6 +202,43 @@ export function baueFlaechen(flaechen) {
   };
 }
 
+// ---------- Straßenname zu einem Punkt ----------
+const NAH = 25, GLEICH = 8, ACHSE = 35; // m, m, Grad
+
+// stellen = [{ p, grad? }] (grad = Richtung der Messung), wege = [{ name, linie }]
+// -> je Stelle der Name, "A / B" an Kreuzungen ohne brauchbare Richtung, sonst null
+export function naechsteStrassen(stellen, wege) {
+  const ZELLE = .005, gitter = new Map(), funde = stellen.map(() => []);
+  stellen.forEach((s, i) => {
+    const k = Math.floor(s.p[0] / ZELLE) + ':' + Math.floor(s.p[1] / ZELLE);
+    (gitter.get(k) ?? gitter.set(k, []).get(k)).push(i);
+  });
+  const RX = .0005, RY = .0003; // gut 25 m
+  for (const { name, linie } of wege) for (let i = 1; i < linie.length; i++) {
+    const a = linie[i - 1], b = linie[i];
+    for (let x = Math.floor((Math.min(a[0], b[0]) - RX) / ZELLE); x <= Math.floor((Math.max(a[0], b[0]) + RX) / ZELLE); x++)
+      for (let y = Math.floor((Math.min(a[1], b[1]) - RY) / ZELLE); y <= Math.floor((Math.max(a[1], b[1]) + RY) / ZELLE); y++)
+        for (const nr of gitter.get(x + ':' + y) ?? []) {
+          const p = stellen[nr].p, kx = Math.cos(p[1] * Math.PI / 180) * 111320;
+          const ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * 111320, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * 111320;
+          const l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+          const d = Math.hypot(ax + t * dx, ay + t * dy);
+          if (d <= NAH) funde[nr].push({ name, d, achse: Math.atan2(dx, dy) * 180 / Math.PI });
+        }
+  }
+  return funde.map((liste, nr) => {
+    const grad = stellen[nr].grad;
+    if (grad != null) { // Straßen quer zur Messrichtung scheiden aus, egal in welchem Sinn sie gezeichnet sind
+      const passend = liste.filter(f => { const w = ((f.achse - grad) % 180 + 180) % 180; return Math.min(w, 180 - w) <= ACHSE; });
+      if (passend.length) liste = passend;
+    }
+    const je = new Map();
+    for (const f of liste) if (!(je.get(f.name) <= f.d)) je.set(f.name, f.d);
+    const namen = [...je].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
+    return namen.length ? namen.filter(n => n[1] <= namen[0][1] + GLEICH).slice(0, 2).map(n => n[0]).join(' / ') : null;
+  });
+}
+
 // ---------- Kacheln ----------
 export const kachelVon = ([lon, lat]) => `${Math.floor(lon / .3)}_${Math.floor(lat / .2)}`;
 const inRegion = ([x, y], [s, w, n, o]) => x >= w && x <= o && y >= s && y <= n;
@@ -292,6 +333,7 @@ export async function baue({ dateien, ziel, region = REGION, arbeiter = Math.max
   const ergebnisse = MODULE.map(x => x.kacheln ? new Map() : []);
   const statistik = { plzAusGrenze: 0, plzVorhanden: 0, plzGleich: 0, plzVergleich: 0, ohnePlz: 0, grenzen: grenzen.length, grenzenOffen, plz: plz.length, plzOffen };
   const [s, w, n, o] = region;
+  const ohneStrasse = [];
   for (const e of elemente) {
     let punkt = null, linie, mitglieder;
     if (e.typ === 'n') { const k = knoten.get(e.id); punkt = [k.lon / 1e7, k.lat / 1e7]; }
@@ -333,6 +375,9 @@ export async function baue({ dateien, ziel, region = REGION, arbeiter = Math.max
         else if (gebiet) { aus.z = gebiet; statistik.plzAusGrenze++; }
         else statistik.ohnePlz++;
       }
+      if (modul === messstellen && !aus.s && aus.p) {
+        ohneStrasse.push({ i, nr: ergebnisse[i].length, p: aus.p, grad: aus.r ?? aus.b, args: { typ: e.typ, id: e.id, tags: e.tags, punkt, linie, mitglieder, ort } });
+      }
       if (!modul.kacheln) { ergebnisse[i].push(aus); continue; }
       // Punkt-Einträge (p) stehen in genau einer Kachel, Linien (l) in jeder berührten
       for (const name of aus.l ? beruehrt : [kachelVon(punkt)]) {
@@ -342,6 +387,15 @@ export async function baue({ dateien, ziel, region = REGION, arbeiter = Math.max
       }
     }
   }
+
+  // Messstellen ohne eigene Straßenangabe: aus der Lage ableiten
+  const benannt = [...wege.values()].filter(x => x.strasse).sort((a, b) => a.id - b.id);
+  const namen = naechsteStrassen(ohneStrasse, (function* () { for (const x of benannt) yield { name: x.strasse, linie: linieVon(x.refs) }; })());
+  ohneStrasse.forEach((x, k) => {
+    if (namen[k]) ergebnisse[x.i][x.nr] = messstellen.wandle({ ...x.args, ort: { ...x.args.ort, strasse: namen[k] } });
+  });
+  statistik.strasseAbgeleitet = namen.filter(Boolean).length;
+  statistik.strasseUnbekannt = namen.length - statistik.strasseAbgeleitet;
 
   // Schreiben
   const inhalt = liste => '[\n' + liste.map(x => JSON.stringify(x)).join(',\n') + '\n]\n';
