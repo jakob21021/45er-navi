@@ -406,11 +406,10 @@ function neueMessung(m) {
   f.messung = m; f.lage = f.ablauf.neu(m); const l = f.lage;
   if (l.ansage) sprich(l.ansage);
   if (f.rechnet && !l.daneben && !f.erzwungen) { f.rechnet.abort(); f.rechnet = null; } // wieder auf der Strecke
-  if (!l.daneben) f.fehler = '';
+  if (!l.daneben && !f.ablauf.sperreOffen) f.fehler = '';
   bewege(l, m);
   if (l.angekommen) return beende(true);
-  if (f.umfahren) { f.umfahren = false; neuRechnen(true); }
-  else if (f.ablauf.sollNeu()) neuRechnen();
+  if (f.ablauf.sollNeu()) neuRechnen();
   zeigeFahrt();
 }
 function bewege(l, m) {
@@ -436,11 +435,13 @@ function sichere() {
   const f = z.fahrt; if (!f || f.probe) return; const a = f.ablauf;
   speicher.fahrt.sichere({ ziel: f.ziel, start: f.start, zwischen: a.offeneZwischenziele(), art: a.strecke.art, vmax: z.vmax, meter: a.pos.meter, strecke: a.strecke, stand: f.stand, erster: f.erster, prognose0: f.prognose0, bilanz: a.bilanz() });
 }
-async function neuRechnen(sperre) {
+async function neuRechnen() {
   const f = z.fahrt, a = f.ablauf; if (f.rechnet || !f.messung) return;
+  const sperre = a.sperreOffen;
+  const scheitert = text => { a.neuGescheitert(); f.fehler = text; if (sperre && a.fehlschlaege === 1) sprich('Keine neue Route gefunden. Die gesperrte Stelle liegt noch vor dir.'); };
   a.neuBegonnen();
-  if (offline()) { a.neuGescheitert(); f.fehler = 'Offline: keine neue Route möglich. Die alte Linie bleibt.'; return zeigeFahrt(); }
-  const stopp = f.rechnet = new AbortController(); f.erzwungen = !!sperre; if (!sperre) sprich('Neue Route wird berechnet.'); zeigeFahrt();
+  if (offline()) { scheitert('Offline: keine neue Route möglich. Die alte Linie bleibt.'); return zeigeFahrt(); }
+  const stopp = f.rechnet = new AbortController(); f.erzwungen = sperre; if (!sperre) sprich('Neue Route wird berechnet.'); zeigeFahrt();
   const { punkt, kurs } = f.messung, umweg = a.umweg;
   try {
     const s = await berechne(punkt, f.ziel.punkt, z.vmax, { art: a.strecke.art ?? 'schnell', zwischen: a.offeneZwischenziele(), gesperrt: [...speicher.sperren.liste(), ...f.sperren], signal: stopp.signal });
@@ -448,11 +449,10 @@ async function neuRechnen(sperre) {
     const p = fahrtAkku(); if (p) f.stand = standNachUmweg(p, umweg);
     a.neueStrecke(s); f.strecke = s; f.fehler = '';
     if (f.probe) { const v = f.fahrer.v; f.fahrer = Object.assign(new Probefahrer(s, { zeit: f.fahrer.zeit }), { v }); }
-    karte.zeigeRouten([s]); sprich(mussWenden(s, f.lage?.kmh > 5 ? kurs : null) ? 'Bitte wenden, sobald es erlaubt ist.' : 'Die neue Route ist da.'); sichere();
+    karte.zeigeRouten([s]); if (!a.sperreOffen) sprich(mussWenden(s, f.lage?.kmh > 5 ? kurs : null) ? 'Bitte wenden, sobald es erlaubt ist.' : 'Die neue Route ist da.'); sichere();
   } catch (g) {
     if (z.fahrt !== f || stopp.signal.aborted) return;
-    a.neuGescheitert(); f.fehler = `${g.message || 'Keine neue Route.'} Die alte Linie bleibt.`;
-    if (sperre) sprich('Keine neue Route gefunden.');
+    scheitert(`${g.message || 'Keine neue Route.'} Die alte Linie bleibt.`);
   } finally { if (f.rechnet === stopp) f.rechnet = null; if (z.fahrt === f) zeigeFahrt(); }
 }
 function fahrtAkku() {
@@ -465,11 +465,13 @@ function zeigeFahrt() {
   const a = f.ablauf, s = a.strecke, l = a.pos, tempo = a.filter.stand(), v = vorschau(s, l.meter, tempo.kmh), aufLinie = !l.daneben;
   // Schild
   const ohneGps = !f.probe && (!f.messung || tempo.zustand === 'kein-signal');
-  const [gross, text, name] = f.rechnet ? ['Neue Route', 'wird berechnet …'] : l.daneben ? ['Neben der Route', f.fehler ? 'Alte Linie auf der Karte' : 'Weiterfahren, Route folgt']
+  // Weitere Versuche um eine Sperre laufen im Hintergrund, das Abbiegeschild bleibt stehen
+  const rechnet = f.rechnet && !(a.sperreOffen && a.fehlschlaege && aufLinie);
+  const [gross, text, name] = rechnet ? ['Neue Route', 'wird berechnet …'] : l.daneben ? ['Neben der Route', f.fehler ? 'Alte Linie auf der Karte' : 'Weiterfahren, Route folgt']
     : [alsWeg(v.in), v.h?.art === 4 && v.h.zwischen == null ? 'bis zum Ziel' : v.h?.art === 4 ? 'bis zum Zwischenziel' : satz(v.h?.text ?? 'Folge der Linie'), v.h?.strasse];
   setze('entfernung', gross); setze('anweisung', text); $('strassenname').hidden = !name; setze('strassenname', name || '');
-  $('entfernung').style.fontSize = f.rechnet || l.daneben ? '1.75rem' : ''; setzeBild('pfeil', f.rechnet || l.daneben ? { art: 12 } : v.h);
-  $('danach').hidden = !aufLinie || !v.dann || !!f.rechnet; if (v.dann) { setzeBild('danachpfeil', v.dann); setze('danachtext', v.dann.art === 4 ? (v.dann.zwischen == null ? 'Ziel' : 'Zwischenziel') : v.dann.strasse || satz(v.dann.text)); }
+  $('entfernung').style.fontSize = rechnet || l.daneben ? '1.75rem' : ''; setzeBild('pfeil', rechnet || l.daneben ? { art: 12 } : v.h);
+  $('danach').hidden = !aufLinie || !v.dann || !!rechnet; if (v.dann) { setzeBild('danachpfeil', v.dann); setze('danachtext', v.dann.art === 4 ? (v.dann.zwischen == null ? 'Ziel' : 'Zwischenziel') : v.dann.strasse || satz(v.dann.text)); }
   // Tempo und Limit
   const limit = a.limit, schnell = e.tempowarnung && limit && tempo.kmh > limit + 3;
   setze('tempo', tempo.kmh == null ? '–' : String(Math.round(tempo.kmh))); setze('tempoeinheit', schnell ? 'zu schnell' : 'km/h'); $('tacho').classList.toggle('schnell', !!schnell);
@@ -482,8 +484,8 @@ function zeigeFahrt() {
   r.title = p ? AMPEL[p.ampel][1] : 'Kein Akkustand eingegeben';
   // Eine Meldung zur Zeit, die wichtigste zuerst
   const stelle = aufLinie && stelleVoraus(s, l.meter);
-  const lage = ortung.fehler === 'verboten' && !f.probe ? 'Kein Standort: Er ist in den iPhone-Einstellungen gesperrt.' : ohneGps ? 'Kein GPS-Signal. Tempo und Ort sind unbekannt.' : !f.probe && tempo.zustand === 'ungenau' ? 'GPS ist ungenau.'
-    : f.fehler || (stelle ? `${stelle.in > 20 ? `In ${alsWeg(stelle.in)}` : 'Hier'}: ${stelle.grund}. Achte auf Schilder.` : p?.ampel === 'rot' ? 'Der Akku reicht nicht sicher bis zum Ziel.' : offline() ? 'Offline. Die Route läuft weiter, neu rechnen geht nicht.' : '');
+  const lage = ortung.fehler === 'verboten' && !f.probe ? 'Kein Standort: Er ist in den iPhone-Einstellungen gesperrt.' : ohneGps ? 'Kein GPS-Signal. Tempo und Ort sind unbekannt.' : !f.probe && tempo.zustand === 'ungenau' && !a.sperreOffen ? 'GPS ist ungenau.'
+    : a.sperreOffen ? `Die Linie führt noch durch die gesperrte Stelle. ${f.fehler || 'Ein Umweg wird gesucht.'}` : f.fehler || (stelle ? `${stelle.in > 20 ? `In ${alsWeg(stelle.in)}` : 'Hier'}: ${stelle.grund}. Achte auf Schilder.` : p?.ampel === 'rot' ? 'Der Akku reicht nicht sicher bis zum Ziel.' : offline() ? 'Offline. Die Route läuft weiter, neu rechnen geht nicht.' : '');
   $('lage').hidden = !lage; setze('lage', lage);
   $('simulation').hidden = !f.probe; setze('simulation', `Simulation, läuft ${f.raffung}×`); $('simulation').setAttribute('aria-label', `Simulation, läuft ${f.raffung}-fach. Tippen ändert das`);
   $('ton').setAttribute('aria-pressed', String(z.ton)); $('ton').querySelector('use').setAttribute('href', z.ton ? '#i-ton' : '#i-stumm');
@@ -500,7 +502,8 @@ $('sperren').onclick = () => {
   frage('Straße voraus gesperrt?', f.probe ? 'Die App sucht einen Weg darum herum. In der Simulation wird nichts gemerkt.' : 'Die App merkt sich die Stelle und sucht einen Weg darum herum.', 'Ja, umfahren', () => {
     if (z.fahrt !== f) return;
     if (f.probe) f.sperren.push(s); else speicher.sperren.neu({ ...s, notiz: `Während der Fahrt gesperrt, ${new Date().toLocaleDateString('de-DE')}` });
-    karte.zeigeSperren([...speicher.sperren.liste(), ...f.sperren.map((x, i) => ({ ...x, id: 'probe' + i }))]); neuRechnen(true);
+    karte.zeigeSperren([...speicher.sperren.liste(), ...f.sperren.map((x, i) => ({ ...x, id: 'probe' + i }))]);
+    f.ablauf.sperre([...speicher.sperren.liste(), ...f.sperren], f.rechnet); f.rechnet = null; neuRechnen();
   }, 'Nein');
 };
 
@@ -619,7 +622,8 @@ function zeigeWieder() {
     if (!s) return plane();
     losfahren({ strecke: s, alt: a });
     // neue Sperre auf dem Rest: die alte Linie zeigen und mit dem ersten Standort einen Umweg suchen
-    z.fahrt.umfahren = sperreAufRest(s, a.meter || 0, speicher.sperren.liste());
+    const gesperrt = speicher.sperren.liste();
+    if (sperreAufRest(s, a.meter || 0, gesperrt)) z.fahrt.ablauf.sperre(gesperrt);
   } }, 'Weiterfahren'), baue('button', { onclick: () => { speicher.fahrt.verwerfe(); w.hidden = true; } }, 'Verwerfen')));
 }
 

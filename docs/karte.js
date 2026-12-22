@@ -221,7 +221,7 @@ export class Karte {
   fahre(lage) {
     const erste = !this.lage, jetzt = performance.now();
     this.lage = { ...lage, seit: jetzt };
-    if (erste) { this.folgt = true; this.auto.addTo(this.m); this.daten.genau = null; this.quelle('genau', sammlung([])); }
+    if (erste) { this.folgt = true; this.auto.setLngLat(lage.punkt).addTo(this.m); this.daten.genau = null; this.quelle('genau', sammlung([])); }
     if (!this.zeigt || this.zeigt.strecke !== lage.strecke || Math.abs((this.zeigt.meter ?? 0) - lage.meter) > 120) this.zeigt = { strecke: lage.strecke, meter: lage.meter, punkt: this.zeigt && !lage.strecke ? this.zeigt.punkt : lage.punkt, kurs: this.zeigt?.kurs ?? lage.kurs };
     this.starte();
   }

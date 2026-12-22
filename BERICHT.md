@@ -1,10 +1,10 @@
 # Bericht: 45er Navi, Version 2.0
 
-Stand: 22.12.2026, Branch `entwicklung`. **Nichts davon ist veröffentlicht.**
+Stand: 22.12.2026, Branch `entwicklung`. **Nichts davon ist veröffentlicht.** (Nachtrag: Fehler 8 bis 11 kamen nach dem ersten Bericht dazu.)
 
 ## Kurz gesagt
 
-- Die App läuft im Browser am PC. 152 automatische Tests sind grün.
+- Die App läuft im Browser am PC. 155 automatische Tests sind grün.
 - Alles Ausprobieren war **am PC mit nachgestelltem GPS**. Routen, Suche, Karte und Wetter kamen von den echten Diensten.
 - **Nichts wurde am iPhone, im Auto oder im Verkehr getestet.**
 - Meine Einschätzung: Für einen vorsichtigen ersten Test am iPhone kann man sie veröffentlichen. Für „ich verlasse mich darauf“ ist es zu früh.
@@ -26,10 +26,18 @@ Diese Fehler kamen beim Gesamttest heraus:
 | 5 | Die gestrichelte Linie zum Parkplatz blieb in der Routenansicht stehen. | Wird beim Planen entfernt. | nein |
 | 6 | Eine zweite Reichweitenberechnung brach die erste nicht ab, beide liefen weiter. | Die alte wird abgebrochen. | nein |
 | 7 | Datenschutztext und Quellenangaben waren unvollständig, die Lizenz zum BRouter-Profil fehlte. | Ergänzt. | – |
+| 8 | „Straße voraus gesperrt“ ohne Erfolg (offline, Dienst weg): Die Meldung verschwand bei der nächsten GPS-Messung, es wurde nicht neu versucht. Die Linie führte ohne Hinweis durch die Sperre. Dasselbe beim Weiterfahren. | Meldung bleibt, neue Versuche mit wachsender Pause, bis man vorbei ist. | ja |
+| 9 | Wurde gesperrt, während schon neu gerechnet wurde, kannte die laufende Anfrage die Sperre nicht. | Die laufende Anfrage wird abgebrochen und neu gestellt. | ja, für den Abbruch |
+| 10 | Ein neuer Versuch aus der gesperrten Stelle heraus hätte eine Route hindurch ohne Hinweis gebracht. | Der Hinweis bleibt, solange die Linie hindurchführt. | ja |
+| 11 | „Weiterfahren“ vor dem ersten GPS-Signal: Fehler in der Karte, weil das Autosymbol noch keinen Ort hatte. | Ort wird zuerst gesetzt. | ja |
+
+Die Fehler 8 und 9 hat die Sitzung aus Paket E beim Lesen des Codes gemeldet. Geprüft und behoben wurden sie danach, mit nachgestelltem GPS und abgeschaltetem Routendienst.
 
 Die Fehler 4 bis 6 liegen im Teil, der die Oberfläche verbindet (`app.js`). Dafür gibt es keine automatischen Tests.
 
 **Einmal beobachtet, nicht wiederholbar:** Nach mehrmaligem Neuladen standen die Einstellungen wieder auf den Grundwerten. Ein gezielter Versuch (exportieren, ändern, importieren, neu laden) speicherte alles richtig. Die Ursache ist offen. Am iPhone darauf achten.
+
+**Ungeklärt:** In einem Testlauf meldete die Kartenbibliothek im Testfenster sehr oft denselben internen Fehler. Nach dem Neuladen und beim Wechsel zwischen Tag und Nacht kam er nicht wieder. Bleibt die Karte am iPhone einmal stehen, die App neu öffnen und das notieren.
 
 **Keine Fehler:** Eine schwarze Karte im Testfenster kam vom versteckten Fenster. Eine einzelne Fehlermeldung von brouter.de war Serverüberlastung, die App versucht es dann selbst noch einmal.
 
@@ -112,10 +120,10 @@ Reichweite (reichweite.js, fahrzeuge.js)   Speicher (speicher.js)   Offline (sw.
 | Tempo bei schlechtem und fehlendem GPS | „–“ mit Hinweis |
 | GPS verboten | verständliche Meldung, eigener Start möglich |
 | Offline während der Fahrt | alte Linie bleibt, keine Anfragen, danach neue Route |
-| Neustart mitten in der Fahrt | Weiterfahren ohne neue Anfrage |
+| Neustart mitten in der Fahrt | Weiterfahren ohne neue Anfrage (nach Fehler 11) |
 | Langes falsches Fahren | keine Dauerlast (nach Fehler 2) |
 | Niedriger Akku, Ampel gelb und rot, Rückfahrt nur mit Laden | in Ordnung (nach Fehler 3) |
-| Sperre setzen, umfahren, löschen | in Ordnung |
+| Sperre setzen, umfahren, löschen | in Ordnung (nach Fehler 8 bis 10) |
 | Parkplatz, Rückfahrt, gemerkte Orte | in Ordnung |
 | Reichweitenansicht, einfach und hin und zurück | 8 Wege, mindestens 1 Sekunde Abstand |
 | Fahrtenbuch ein, Eintrag, Statistik, Lernen aus dem Akku | in Ordnung. Dauer und Schnitt waren unecht, weil die Position gesprungen wurde |

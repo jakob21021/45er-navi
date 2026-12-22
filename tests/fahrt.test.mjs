@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from '../docs/strecke.js';
 import * as F from '../docs/fahrt.js';
+import { Karte } from '../docs/karte.js';
 
 const j = JSON.parse(fs.readFileSync(new URL('../testdaten.json', import.meta.url)));
 const echte = () => { const s = S.baueStrecke(structuredClone(j), 45); S.eigeneHinweise(s, j.features[0].properties.voicehints); return s; };
@@ -117,6 +118,40 @@ test('Texte: Entfernung, Dauer, Spanne', () => {
   assert.equal(F.alsWeg(8), '10 m'); assert.equal(F.alsWeg(333), '350 m'); assert.equal(F.alsWeg(1240), '1,2 km'); assert.equal(F.alsWeg(980), '1,0 km');
   assert.equal(F.alsDauer(20), '1 min'); assert.equal(F.alsDauer(3900), '1 h 05 min'); assert.equal(F.alsKm(12340), '12,3');
   assert.equal(F.alsSpanne(31.8, 43.2), '31 bis 43 km'); assert.equal(F.alsSpanne(-4, 3), '0 bis 3 km'); assert.equal(F.alsSpanne(-9, -1), '0 km');
+});
+
+test('Straße voraus gesperrt: bleibt offen und wird weiter versucht, bis man vorbei ist', () => {
+  const s = echte(), p = new F.Probefahrer(s, { zeit: T0 }), f = new F.Fahrt(s, { uhr: () => p.zeit });
+  const fahre = () => f.neu(p.schritt());
+  for (let i = 0; i < 20; i++) fahre();
+  const g = F.sperreVoraus(s, f.pos.meter), bis = f.pos.meter + 70 + 40, laufend = new AbortController();
+  f.sperre([g], laufend);
+  assert.ok(laufend.signal.aborted, 'eine laufende Anfrage kennt die Sperre nicht');
+  assert.ok(!f.pos.daneben && f.sollNeu(p.zeit), 'sofort rechnen, auch auf der Linie');
+  f.neuBegonnen(p.zeit); f.neuGescheitert(p.zeit); fahre();
+  assert.ok(f.sperreOffen && !f.pos.daneben, 'die nächste Messung vergisst die Sperre nicht');
+  assert.ok(!f.sollNeu(p.zeit + 5000)); assert.ok(f.sollNeu(p.zeit + 30000), 'neuer Versuch nach der Wartezeit');
+  while (f.pos.meter < bis) fahre();
+  assert.ok(!f.sperreOffen && !f.sollNeu(p.zeit + 600000), 'vorbei: nichts mehr zu umfahren');
+});
+
+test('Neue Route führt noch durch die Sperre: Warnung bleibt. Führt sie vorbei, ist es erledigt', () => {
+  const s = echte(), f = new F.Fahrt(s, { uhr: () => T0 });
+  f.sperre([{ punkt: S.punktBei(s, 10), radius: 25 }]); // wir stehen darin
+  f.neuBegonnen(T0); f.neueStrecke(echte());
+  assert.ok(f.sperreOffen);
+  assert.ok(!f.sollNeu(T0 + 13000) && f.sollNeu(T0 + 30000), 'mit wachsender Pause');
+  f.sperre([{ punkt: [s.punkte[0][0] - 1, s.punkte[0][1]], radius: 25 }]);
+  f.neueStrecke(echte());
+  assert.ok(!f.sperreOffen);
+});
+
+test('Erste Fahrlage ohne vorherigen Standort: das Auto hat einen Ort, bevor es auf die Karte kommt', () => {
+  let ort = null, drauf = false;
+  const auto = { setLngLat(p) { ort = p; return this; }, addTo() { assert.ok(ort, 'ohne Ort wirft MapLibre'); drauf = true; return this; } };
+  const karte = { lage: null, zeigt: null, auto, daten: {}, quelle() {}, starte() {} };
+  Karte.prototype.fahre.call(karte, { strecke: null, meter: 0, punkt: [7, 51], kurs: 0 });
+  assert.ok(drauf);
 });
 
 test('Abseits jeder Straße stehen: nicht immer wieder dieselbe neue Route anfragen', () => {

@@ -1,6 +1,6 @@
 // Ablauf einer Fahrt ohne Bildschirm und ohne Internet, dadurch testbar.
 // Hält Tempo, Position, Ansagen und die Bilanz zusammen und sagt, wann neu gerechnet werden soll.
-import { abstand, kurs, limitBei, lerneFaktor, projiziere, punktBei, zeitBei } from './strecke.js';
+import { abstand, kurs, limitBei, lerneFaktor, projiziere, punktBei, sperreAufRest, zeitBei } from './strecke.js';
 import { Positionsfinder, Tempofilter } from './gps.js';
 import { Ansager } from './ansagen.js';
 import { bedarfAbschnitt } from './reichweite.js';
@@ -23,6 +23,7 @@ export class Fahrt {
     this.echt = 0; this.berechnet = 0;           // fürs Lernen der Fahrzeit
     this.letzteNeu = -Infinity; this.fehlschlaege = 0;
     this.anfrageOrt = null; this.neuOrt = null; // wo die letzte gelungene neue Route angefragt wurde
+    this.sperren = null;                        // gesperrte Stellen, solange die Linie noch hindurchführt
     this.setze(strecke, start);
   }
 
@@ -35,8 +36,18 @@ export class Fahrt {
   }
 
   neueStrecke(strecke) { // nach einer Neuberechnung
-    this.setze(strecke); this.fehlschlaege = 0; this.neuOrt = this.anfrageOrt;
+    this.setze(strecke); this.neuOrt = this.anfrageOrt;
+    // Wer in einer gesperrten Stelle steht, darf herausfahren: die Route führt dann noch hindurch
+    if (this.sperren && sperreAufRest(strecke, 0, this.sperren)) this.fehlschlaege = Math.min(4, this.fehlschlaege + 1);
+    else { this.sperren = null; this.fehlschlaege = 0; }
   }
+
+  // „Straße voraus gesperrt“: offen, bis die Linie nicht mehr hindurchführt. Eine laufende Anfrage kennt die Sperre nicht.
+  sperre(liste, laufend) {
+    laufend?.abort();
+    this.sperren = liste; this.letzteNeu = -Infinity; this.fehlschlaege = 0;
+  }
+  get sperreOffen() { return !!this.sperren; }
 
   // Eine GPS-Messung verarbeiten. Gibt zurück, was die Anzeige braucht.
   neu(m) {
@@ -60,6 +71,7 @@ export class Fahrt {
     if (!p.sicher && !p.daneben) this.vorher = null;
     else this.vorher = { punkt: m.punkt, zeit: m.zeit, meter: p.meter, sicher: p.sicher };
     this.pos = p;
+    if (p.sicher && this.sperren && !sperreAufRest(this.strecke, p.meter, this.sperren)) this.sperren = null; // daran vorbei
     const angekommen = p.sicher && this.strecke.laenge - p.meter < ANKUNFT;
     return { ...p, ...tempo, angekommen, ansage: p.daneben ? null : this.ansager.pruefe(p.meter, tempo.kmh) };
   }
@@ -71,9 +83,11 @@ export class Fahrt {
   // Neu rechnen? Nach jedem Fehlschlag wird länger gewartet, damit der freie Dienst nicht überrannt wird.
   sollNeu(jetzt = Date.now()) {
     const pause = Math.min(NEU_HOECHSTENS, NEU_ABSTAND * 2 ** this.fehlschlaege);
+    if (jetzt - this.letzteNeu < pause) return false;
+    if (this.sperren) return true; // auch auf der Linie und im Stand
     // Steht man abseits jeder Straße (Parkplatz, Hof), käme dieselbe Route wieder: erst nach Ortswechsel
     if (this.neuOrt && abstand(this.neuOrt, this.pos.punkt) < NEU_WEG) return false;
-    return this.pos.daneben && jetzt - this.letzteNeu >= pause;
+    return this.pos.daneben;
   }
   neuBegonnen(jetzt = Date.now()) { this.letzteNeu = jetzt; this.anfrageOrt = this.pos.punkt; }
   neuGescheitert(jetzt = Date.now()) { this.letzteNeu = jetzt; this.neuOrt = null; this.fehlschlaege = Math.min(4, this.fehlschlaege + 1); }

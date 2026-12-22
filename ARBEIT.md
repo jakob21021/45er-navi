@@ -50,6 +50,7 @@ sprich(text), stumm(an), entsperren()  // iOS braucht das erste Sprechen in eine
 // fahrt.js (E): Ablauf ohne Bildschirm, getestet. Uhrzeiten in ms.
 new Fahrt(strecke, { start, haeufigkeit, uhr, vorher }) .neu(messung) -> Lage + { kmh, angekommen, ansage }
   .sollNeu() / .neuBegonnen() / .neuGescheitert() / .neueStrecke(strecke)  // wann neu gerechnet wird
+  .sperre(liste, laufendeAnfrage) / .sperreOffen   // Straße voraus gesperrt: offen, bis die Linie nicht mehr hindurchführt
   .bilanz(), .neuerFaktor(alt), .rest, .restZeit, .limit
 vorschau, stelleVoraus, mussWenden, sperreVoraus, findeStrassenname, kameraZoom, Probefahrer, istNacht, alsKm/alsWeg/alsDauer/alsUhr/alsSpanne
 
