@@ -2,7 +2,7 @@
 // Sehenswürdigkeiten und alles außerhalb. Rechnet ohne Bildschirm; Netz, Dateien und Uhr sind austauschbar.
 import { hole as netzHole } from './netz.js';
 import { abstand, projiziere, punktBei } from './strecke.js';
-import { verstehe, normal, fehler as tippfehler, wortFuer, ORTE } from './begriffe.js';
+import { verstehe, normal, fehler as tippfehler, wortFuer, bekannterBegriff, ORTE } from './begriffe.js';
 import { kategorie as kat, kategorienVon, gehoertZu, bewerteLaden } from './kategorien.js';
 import { gilt as zeitenGilt } from './zeiten.js';
 
@@ -10,6 +10,9 @@ export const EINGABEPAUSE = 600;                  // ms nach dem letzten Tastend
 export const RADIEN = [5000, 10000, 25000, 50000]; // m, wächst, bis genug Passendes da ist
 export const GENUG = 5;
 const MAX_TREFFER = 30, KURZ = 5 * 60e3, PHOTON = 'https://photon.komoot.io';
+// So lange wird auf Photon gewartet (ms): kurz, wenn schon eigene Treffer da sind. Nach einem Ausfall eine Minute Ruhe.
+export const GEDULD = { ergaenzend: 2500, allein: 6000, pause: 60000 };
+const RADIEN_TIPPEN = RADIEN.filter(r => r <= 25000); // Namen beim Tippen: nie das ganze Verzeichnis laden
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search'; // nur Ersatz und nur bei abgeschickter Suche (Regeln verbieten Vorschläge beim Tippen)
 const UMWEG = 1.3;                                // Straße statt Luftlinie, Schätzung (nur für "erreichbar")
 const ALLES = [-180, -90, 180, 90];               // Kasten = [west, süd, ost, nord]
@@ -162,7 +165,7 @@ const kasten = ([lon, lat], r) => {
 const imKasten = ([x, y], [w, s, o, n]) => x >= w && x <= o && y >= s && y <= n;
 
 export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now, gilt = zeitenGilt } = {}) {
-  let standDatei = null;
+  let standDatei = null, tabellenDatei = null, photonAus = 0, photonFehler = null;
   const kacheln = new Map(), antworten = new Map();
 
   // ---------- Ortsverzeichnis ----------
@@ -171,6 +174,13 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     const s = await standDatei;
     if (!s?.kacheln?.orte) { standDatei = null; return null; }
     return s;
+  }
+  // Städte, Stadtteile und PLZ mit Mittelpunkt (werkzeug/baue-ortsnamen.mjs); null, wenn es die Datei nicht gibt
+  async function tabelle() {
+    tabellenDatei ??= Promise.resolve(lade('./daten/ortsnamen.json')).catch(() => null);
+    const t = await tabellenDatei;
+    if (!t?.orte || !t.plz) { tabellenDatei = null; return null; }
+    return t;
   }
   function kachel(name) {
     if (!kacheln.has(name)) kacheln.set(name, lade(`./daten/orte/${name}.json`).then(j => {
@@ -205,12 +215,32 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     return aus;
   }
 
+  // Ort oder PLZ aus der Tabelle -> { name, punkt, plz, stadt, stadtteil } oder null
+  function ausTabelle(t, name, bezug) {
+    if (!t || !name) return null;
+    if (/^\d{5}$/.test(name)) {
+      const p = t.plz[name];
+      return p ? { name: [name, p[2]].filter(Boolean).join(' '), punkt: [p[0], p[1]], plz: name, stadt: p[2], stadtteil: null } : null;
+    }
+    const q = normal(name), da = t.orte.filter(o => normal(o[0]) === q);
+    // Städte gehen vor; gleichnamige Stadtteile ("Mitte"): der nächste, sonst der größte
+    const o = da.find(x => !x[3]) ?? (bezug ? da.sort((a, b) => abstand(bezug, [a[1], a[2]]) - abstand(bezug, [b[1], b[2]])) : da)[0];
+    return o ? { name: o[0], punkt: [o[1], o[2]], plz: null, stadt: o[3] ?? o[0], stadtteil: o[3] ? o[0] : null } : null;
+  }
+
   // ---------- Photon ----------
-  async function photon(pfad, werte, signal) {
+  async function photon(pfad, werte, signal, geduld = GEDULD.allein) {
     const url = `${PHOTON}${pfad}?${new URLSearchParams(werte)}`, alt = antworten.get(url);
     if (alt && jetzt() - alt.zeit < KURZ) return alt.daten;
-    const a = await hole(url, { signal, limit: 8000 });
-    if (!a.ok) throw new Error(a.status === 429 ? 'Die Online-Suche ist gerade überlastet.' : 'Die Online-Suche antwortet gerade nicht.');
+    if (jetzt() < photonAus) throw photonFehler; // gerade ausgefallen: gar nicht erst warten
+    const merke = e => { photonAus = jetzt() + GEDULD.pause; photonFehler = e; return e; };
+    let a;
+    try { a = await hole(url, { signal, limit: geduld }); }
+    catch (e) { signal?.throwIfAborted(); throw merke(e); }
+    if (!a.ok) {
+      const e = new Error(a.status === 429 ? 'Die Online-Suche ist gerade überlastet.' : 'Die Online-Suche antwortet gerade nicht.');
+      throw a.status === 429 || a.status >= 500 ? merke(e) : e;
+    }
     const daten = JSON.parse(a.text).features ?? [];
     antworten.set(url, { zeit: jetzt(), daten });
     if (antworten.size > 50) antworten.delete(antworten.keys().next().value);
@@ -218,18 +248,18 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
   }
   // Der Standort geht nur grob hinaus: 2 Stellen (rund 1 km) für die Reihenfolge, 3 (rund 100 m) für "in der Nähe"
   const nahBei = (p, stellen = 2) => p ? [['lon', p[0].toFixed(stellen)], ['lat', p[1].toFixed(stellen)]] : [];
-  const sucheText = (q, bezug, signal, mehr = []) => photon('/api', [['q', q], ['lang', 'de'], ['limit', '15'], ...nahBei(bezug),
-    ...(bezug ? [['location_bias_scale', '0.2']] : []), ...mehr], signal);
+  const sucheText = (q, bezug, signal, mehr = [], geduld) => photon('/api', [['q', q], ['lang', 'de'], ['limit', '15'], ...nahBei(bezug),
+    ...(bezug ? [['location_bias_scale', '0.2']] : []), ...mehr], signal, geduld);
 
-  async function photonKategorie(id, bezug, signal) {
+  async function photonKategorie(id, bezug, signal, geduld) {
     const k = kat(id);
     if (k.photon.length) {
-      const f = await photon('/reverse', [...nahBei(bezug, 3), ['radius', '50'], ['limit', '30'], ['lang', 'de'], ...k.photon.map(t => ['osm_tag', t])], signal);
+      const f = await photon('/reverse', [...nahBei(bezug, 3), ['radius', '50'], ['limit', '30'], ['lang', 'de'], ...k.photon.map(t => ['osm_tag', t])], signal, geduld);
       return f.map(ausPhoton).map(t => ({ ...t, kategorie: id, kategorien: [...new Set([id, ...t.kategorien])], guete: 1,
         lade: id === 'laden' ? bewerteLaden(null) : null }));
     }
     const wort = normal(k.suchwort ?? k.name);
-    return (await sucheText(k.suchwort ?? k.name, bezug, signal)).map(ausPhoton)
+    return (await sucheText(k.suchwort ?? k.name, bezug, signal, [], geduld)).map(ausPhoton)
       .filter(t => gehoertZu(t.kategorien, id) || normal(t.name).includes(wort))
       .map(t => ({ ...t, kategorie: id, kategorien: [...new Set([id, ...t.kategorien])], guete: 1 }));
   }
@@ -247,9 +277,9 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
   }
 
   // ersatz = true: fällt Photon aus, einmal Nominatim fragen
-  async function photonName(v, bezug, signal, hinweise, ersatz = false) {
+  async function photonName(v, bezug, signal, hinweise, ersatz = false, geduld) {
     let liste;
-    try { liste = (await sucheText(v.text, bezug, signal)).map(ausPhoton); }
+    try { liste = (await sucheText(v.text, bezug, signal, [], geduld)).map(ausPhoton); }
     catch (e) {
       signal?.throwIfAborted();
       if (!ersatz) throw e;
@@ -262,20 +292,22 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     return liste;
   }
 
-  // Ausdrücklich genannter Ort -> { name, punkt } oder null
-  async function findeOrt(ort, bezug, s, signal, hinweise) {
+  // Ausdrücklich genannter Ort -> { name, punkt } oder null. Eigene Daten zuerst, ganz lädt nur eine abgeschickte Suche.
+  async function findeOrt(ort, bezug, s, t, signal, hinweise, abgeschickt) {
+    const bekannt = ausTabelle(t, ort, bezug);
+    if (bekannt) return bekannt;
     const stadt = ORTE.find(o => normal(o) === normal(ort));
     const imVerzeichnis = async mindestens => {
       if (stadt || !s) return null;
-      for (const r of bezug ? [25000, Infinity] : [Infinity]) {
-        const liste = await eintraege(s, [r === Infinity ? ALLES : kasten(bezug, r)], hinweise);
-        const gut = liste.map(e => [e, guete(e, ort)]).filter(([, g]) => g >= mindestens)
+      const kaesten = [...(bezug ? [kasten(bezug, 25000)] : []), ...(abgeschickt ? [ALLES] : [])];
+      for (const k of kaesten) {
+        const gut = (await eintraege(s, [k], hinweise)).map(e => [e, guete(e, ort)]).filter(([, g]) => g >= mindestens)
           .sort((a, b) => b[1] - a[1] || (bezug ? abstand(bezug, a[0].p) - abstand(bezug, b[0].p) : 0));
         if (gut.length) return { name: gut[0][0].n ?? ort, punkt: gut[0][0].p };
       }
       return null;
     };
-    // erst der genaue Name, dann Photon (Stadtteile), zuletzt ungefähr passende Namen
+    // erst der genaue Name, dann Photon, zuletzt ungefähr passende Namen
     const genau = await imVerzeichnis(1);
     if (genau) return genau;
     let fehler = null;
@@ -283,22 +315,9 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       const f = (await sucheText(stadt ?? ort, bezug, signal, stadt ? [['osm_tag', 'place']] : []))[0];
       if (f) return { name: stadt ?? f.properties.name ?? ort, punkt: f.geometry.coordinates };
     } catch (e) { signal?.throwIfAborted(); fehler = e; }
-    const etwa = await imVerzeichnis(.65) ?? (fehler && stadt && s ? await mitteAus(stadt, bezug, s, hinweise) : null);
+    const etwa = await imVerzeichnis(.65);
     if (etwa) return etwa;
     if (fehler) throw fehler;
-    return null;
-  }
-
-  // Ohne Online-Suche: Mitte eines Orts aus seinen Einträgen (Rathaus, sonst alles mit diesem Ort oder Stadtteil)
-  async function mitteAus(ort, bezug, s, hinweise) {
-    const q = normal(ort);
-    for (const k of bezug ? [kasten(bezug, 25000), ALLES] : [ALLES]) {
-      const dort = (await eintraege(s, [k], hinweise)).filter(e => normal(e.o) === q || normal(e.t) === q);
-      if (dort.length < 5) continue;
-      const amt = dort.filter(e => e.k === 'rathaus' && /rathaus/i.test(e.n ?? '')), punkte = (amt.length ? amt : dort).map(e => e.p);
-      const mitte = i => punkte.map(p => p[i]).sort((a, b) => a - b)[punkte.length >> 1];
-      return { name: ort, punkt: [mitte(0), mitte(1)] };
-    }
     return null;
   }
 
@@ -307,9 +326,29 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
   async function finde(anfrage, { mitte = null, mitteArt = null, ausschnitt = null, kategorie = null, signal, reichweiteM = null, abgeschickt = false } = {}) {
     signal?.throwIfAborted();
     const hinweise = [], quellen = [];
+    const [s, t] = await Promise.all([stand(), tabelle()]);
+    signal?.throwIfAborted();
     let v = verstehe(anfrage);
+    // PLZ ohne Hausnummer ("44787", "Apotheke 44787"): die PLZ ist der genannte Ort
+    const plz = /\b\d{5}\b/.exec(String(anfrage))?.[0];
+    if (plz && t?.plz[plz]) {
+      const rest = String(anfrage).replace(plz, ' ').replace(/[,\s]+/g, ' ').trim();
+      if (!/\d/.test(rest)) {
+        v = { ...verstehe(rest), ort: plz };
+        if (ausTabelle(t, v.text)) v.text = ''; // "44787 Bochum"
+      }
+    }
+    // Stadtteil am Ende ("Padel Eving"), sofern davor eine Kategorie oder Marke steht
+    if (t && !v.ort && !v.nurKategorie && !v.adresse) {
+      const worte = v.text.split(/\s+/);
+      for (const l of [2, 1]) {
+        if (worte.length <= l || !ausTabelle(t, worte.slice(-l).join(' '))) continue;
+        const vorn = worte.slice(0, -l).join(' '), davor = verstehe(vorn);
+        if (davor.nurKategorie || davor.marke || bekannterBegriff(vorn)) { v = { ...davor, ort: worte.slice(-l).join(' ') }; break; }
+      }
+    }
     if (kategorie) {
-      const ort = v.ort ?? (ORTE.find(o => normal(o) === normal(v.text)) || null);
+      const ort = v.ort ?? ((ORTE.find(o => normal(o) === normal(v.text)) || ausTabelle(t, v.text)?.name) ?? null);
       v = { ...v, ort, kategorie, nurKategorie: true, auswahlKategorien: [], text: '', marke: null, adresse: false, unscharf: false };
     }
     let ort = null;
@@ -319,8 +358,6 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     });
     if (!v.text && !v.kategorie && !v.ort) return antwort([]);
 
-    const s = await stand();
-    signal?.throwIfAborted();
     const viereck = ausschnitt ? [ausschnitt[1], ausschnitt[0], ausschnitt[3], ausschnitt[2]] : null;
     const ohneOrt = viereck ? [(viereck[0] + viereck[2]) / 2, (viereck[1] + viereck[3]) / 2] : mitte;
     let online = null; // letzter Fehler der Online-Suche
@@ -334,7 +371,7 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       catch (e) { signal?.throwIfAborted(); online = e; return null; }
     };
     if (v.ort) {
-      ort = await versuche(() => findeOrt(v.ort, ohneOrt, s, signal, hinweise));
+      ort = ausTabelle(t, v.ort, ohneOrt) ?? await versuche(() => findeOrt(v.ort, ohneOrt, s, t, signal, hinweise, abgeschickt));
       if (!ort) {
         hinweise.push(`Den Ort „${v.ort}“ habe ich nicht gefunden.`);
         v = { ...v, ort: null, nurKategorie: !!kategorie, text: kategorie ? '' : String(anfrage).trim() };
@@ -353,13 +390,15 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
     const drin = !!s && (!bezug || inRegion(s, bezug));
     if (!s) hinweise.push('Ortsverzeichnis nicht verfügbar: nur Online-Suche, Kategorien sind lückenhaft, ohne Öffnungszeiten und Steckdosen.');
     else if (!drin) hinweise.push('Außerhalb der Region mit Ortsverzeichnis: Treffer vor allem aus der Online-Suche.');
-    if (s && !v.adresse) {
+    // Nur ein Ort genannt ("Herne", "Habinghorst", "44787"): der Ort selbst steht oben
+    const platz = v.nurKategorie || v.adresse ? null : v.text ? ausTabelle(t, v.text, bezug) : ort && ausTabelle(t, v.ort, bezug);
+    if (s && !v.adresse && (v.text || v.nurKategorie)) {
       // Sieht die Korrektur nach einem echten Namen aus, gewinnt der Name
-      if (v.unscharf) {
-        const nah = await eintraege(s, [bezug ? kasten(bezug, 25000) : ALLES], hinweise);
+      if (v.unscharf && bezug) {
+        const nah = await eintraege(s, [kasten(bezug, 25000)], hinweise);
         if (nah.some(e => guete(e, anfrage) >= .92)) v = { ...v, text: String(anfrage).trim(), kategorie: null, nurKategorie: false, marke: null, korrigiert: null };
       }
-      const radien = rahmen ? [null] : !bezug ? [Infinity] : v.nurKategorie ? RADIEN : [...RADIEN, Infinity];
+      const radien = rahmen ? [null] : !bezug ? (abgeschickt ? [Infinity] : []) : v.nurKategorie ? RADIEN : abgeschickt ? [...RADIEN, Infinity] : RADIEN_TIPPEN;
       for (const r of radien) {
         const k = r === null ? rahmen : r === Infinity ? ALLES : kasten(bezug, r);
         liste = passende(await eintraege(s, [k], hinweise), v);
@@ -374,31 +413,45 @@ export function baueSuche({ hole = netzHole, lade = ladeEigene, jetzt = Date.now
       if (liste.length) quellen.push('Ortsverzeichnis');
     }
 
-    // Wer nur eine Stadt eintippt, will die Stadt
-    const stadt = !online && !v.nurKategorie && !v.ort && ORTE.find(o => normal(o) === normal(v.text));
+    if (platz) {
+      liste.unshift({ ...leer, id: 'ort:' + platz.name, name: platz.name, kategorie: null, kategorien: [], punkt: platz.punkt, plz: platz.plz, stadt: platz.stadt, stadtteil: platz.stadtteil, quelle: 'osm', guete: 2 });
+      if (!quellen.includes('Ortsverzeichnis')) quellen.push('Ortsverzeichnis');
+    }
+    // Ohne Tabelle: eine eingetippte Stadt erfragen
+    const stadt = !platz && !v.nurKategorie && !v.ort && ORTE.find(o => normal(o) === normal(v.text));
     if (stadt) {
       const mehr = await versuche(() => sucheText(stadt, bezug, signal, [['osm_tag', 'place']]));
       if (mehr?.length) liste = [{ ...ausPhoton(mehr[0]), guete: 2 }, ...liste];
     }
-    const gut = liste.filter(t => t.guete >= .8 && t.guete <= 1).length;
-    if (v.adresse || !drin || !liste.length || (!v.nurKategorie && !v.marke && gut < GENUG)) {
-      const mehr = await versuche(() => v.nurKategorie ? photonKategorie(v.kategorie, bezug, signal) : photonName(v, bezug, signal, hinweise, abgeschickt));
-      if (mehr) liste = [...liste, ...mehr];
-    }
-    signal?.throwIfAborted();
-    // Kennt die Online-Suche die Hausnummer nicht (oder fehlt sie ganz), hilft oft das Verzeichnis
-    if (v.adresse && s && !liste.some(t => t.hausnummer)) {
-      for (const k of bezug ? [kasten(bezug, 25000), ALLES] : [ALLES]) {
+
+    // Adressen stehen oft im Verzeichnis: dann muss niemand warten
+    let adresseDa = false;
+    if (v.adresse && s) {
+      const worte = String(anfrage).split(/[\s,]+/);
+      const nahe = (ausTabelle(t, plz) ?? ausTabelle(t, worte.at(-1), bezug))?.punkt ?? bezug;
+      for (const k of [...(nahe ? [kasten(nahe, 5000), kasten(nahe, 25000)] : []), ...(abgeschickt ? [ALLES] : [])]) {
         const da = (await eintraege(s, [k], hinweise)).filter(e => hatAdresse(e, v.text)).map(e => ausEintrag(e, 1));
+        signal?.throwIfAborted();
         if (!da.length) continue;
-        liste = [...da, ...liste];
+        liste = da;
+        adresseDa = true;
         quellen.push('Ortsverzeichnis');
-        const i = hinweise.findIndex(h => h.startsWith('Diese Hausnummer'));
-        if (i >= 0) hinweise.splice(i, 1);
         break;
       }
-      signal?.throwIfAborted();
     }
+
+    // Reicht das Eigene, wird nicht gefragt. Abgeschickt darf Photon Namen noch ergänzen.
+    const gut = liste.filter(t => t.guete >= .8).length;
+    const reicht = v.adresse ? adresseDa : !drin ? false : platz ? true : v.nurKategorie ? liste.length > 0
+      : gut > 0 && (!abgeschickt || !!v.marke || gut >= GENUG);
+    if (!reicht && (v.text || v.nurKategorie)) {
+      const geduld = liste.length ? GEDULD.ergaenzend : GEDULD.allein;
+      const ersatz = abgeschickt && !liste.some(t => t.guete >= .65);
+      const mehr = await versuche(() => v.nurKategorie ? photonKategorie(v.kategorie, bezug, signal, geduld) : photonName(v, bezug, signal, hinweise, ersatz, geduld));
+      if (mehr) liste = [...liste, ...mehr];
+    }
+    if (!liste.length && !abgeschickt && s && v.text && !online) hinweise.push('Mit „Suchen“ wird auch weiter weg gesucht.');
+    signal?.throwIfAborted();
     if (online) hinweise.push(liste.length ? 'Online-Suche gerade nicht erreichbar – Treffer nur aus dem Ortsverzeichnis.'
       : online.name === 'TimeoutError' || online.name === 'TypeError' ? 'Keine Verbindung zur Online-Suche. Prüfe das Internet und versuche es noch einmal.' : online.message);
 

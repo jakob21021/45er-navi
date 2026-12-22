@@ -139,7 +139,8 @@ test('finde: ohne Standort wird keiner erfunden', async () => {
   const k = await suche().finde('Apotheke', {});
   assert.deepEqual([k.treffer.length, k.mitteArt], [0, null]);
   assert.match(k.hinweise.join(), /Ort/);
-  const r = await suche().finde('REWE', {});
+  assert.equal((await suche().finde('REWE', {})).treffer.length, 0); // beim Tippen ohne Ort nicht alles laden
+  const r = await suche().finde('REWE', { abgeschickt: true });
   assert.equal(r.treffer[0].luftlinie, null);
   assert.equal((await suche().finde('REWE', { mitte: MITTE, mitteArt: 'zuletzt' })).mitteArt, 'zuletzt');
 });
@@ -210,7 +211,8 @@ test('finde: Stadt ohne Online-Suche aus dem Verzeichnis, Markt vor seinem Parkp
   const alle = [...dort, { i: 'p1', p: ost(1), n: 'REWE', k: 'parkplatz' }];
   const je = {};
   for (const e of alle) (je[kachelVon(e.p)] ??= []).push(e);
-  const lade = async pfad => pfad.endsWith('stand.json') ? { region: [51, 6.4, 51.95, 8.1], kacheln: { orte: Object.keys(je) } } : je[pfad.match(/([\d_]+)\.json$/)[1]];
+  const namen = { orte: [['Herne', ...ost(20), null, 6]], plz: {} };
+  const lade = async pfad => pfad.endsWith('stand.json') ? { region: [51, 6.4, 51.95, 8.1], kacheln: { orte: Object.keys(je) } } : pfad.endsWith('ortsnamen.json') ? namen : je[pfad.match(/([\d_]+)\.json$/)[1]];
   const s = baueSuche({ hole: async () => { throw new TypeError('fetch failed'); }, lade });
   const r = await s.finde('REWE Herne', hier);
   assert.equal(r.verstanden.ort, 'Herne');
@@ -223,6 +225,66 @@ test('finde: Säulen mit verschiedenen Steckern bleiben getrennt', async () => {
   const lade = async pfad => pfad.endsWith('stand.json') ? { region: [51, 6.4, 51.95, 8.1], kacheln: { orte: [kachelVon(ost(1))] } } : daten;
   const r = await baueSuche({ hole: netz().hole, lade }).finde('Ladestation', hier);
   assert.deepEqual(r.treffer.map(x => [x.name, x.lade.stufe]), [['Ladestation', 'passt'], ['Schnellsäule', 'nicht']]);
+});
+
+// ---------- Ohne Warten: Photon ist tot ----------
+const TABELLE = { orte: [['Teststadt', ...ost(20), null, 50], ['Testviertel', ...ost(30), 'Teststadt', 9]], plz: { '44999': [...ost(20), 'Teststadt'] } };
+function totesNetz() {
+  const rufe = [], geladen = [];
+  const eintraege = [
+    { i: 'n1', p: ost(20.2), n: 'REWE', k: 'supermarkt', o: 'Teststadt', s: 'Teststraße 1', z: '44999' },
+    { i: 'n2', p: ost(30.1), n: 'Halle', k: 'padel', o: 'Teststadt', t: 'Testviertel' },
+    { i: 'n3', p: ost(1), n: 'REWE', k: 'supermarkt' },
+  ];
+  const je = {};
+  for (const e of eintraege) (je[kachelVon(e.p)] ??= []).push(e);
+  const fern = ['21_255', '26_259']; // weit weg: beim Tippen nie laden
+  const lade = async pfad => {
+    geladen.push(pfad);
+    if (pfad.endsWith('stand.json')) return { region: [51, 6.4, 51.95, 8.1], kacheln: { orte: [...Object.keys(je), ...fern] } };
+    if (pfad.endsWith('ortsnamen.json')) return TABELLE;
+    return je[pfad.match(/([\d_]+)\.json$/)[1]] ?? [];
+  };
+  let uhr = JETZT;
+  const hole = async (url, { limit }) => { rufe.push({ url, limit }); throw new TypeError('fetch failed'); };
+  return { rufe, geladen, warte: ms => { uhr += ms; }, ...baueSuche({ hole, lade, jetzt: () => uhr }) };
+}
+
+test('Photon tot: genannter Ort und PLZ kommen aus den eigenen Daten, ohne zu fragen', async () => {
+  const n = totesNetz();
+  for (const [q, ort, erster] of [['REWE Teststadt', 'Teststadt', 'n1'], ['44999', '44999 Teststadt', 'ort:44999 Teststadt'], ['Supermarkt 44999', '44999 Teststadt', 'n1'],
+    ['44999 Teststadt', '44999 Teststadt', 'ort:44999 Teststadt'], ['Padel Testviertel', 'Testviertel', 'n2'], ['Padel Teststadt', 'Teststadt', 'n2']]) {
+    const r = await n.finde(q, hier);
+    assert.equal(r.verstanden.ort, ort, q);
+    assert.equal(r.treffer[0]?.id, erster, q);
+  }
+  assert.equal((await n.finde('Testviertel', hier)).treffer[0].id, 'ort:Testviertel');
+  assert.equal((await n.finde('Teststraße 1, 44999 Teststadt', hier)).treffer[0].id, 'n1');
+  assert.equal(n.rufe.length, 0);
+});
+
+test('Photon tot: kurze Geduld, dann eine Minute Ruhe', async () => {
+  const n = totesNetz();
+  await n.finde('Gibtesnicht', hier);
+  assert.equal(n.rufe.length, 1);
+  const r = await n.finde('Auchnichtda', hier);
+  assert.equal(n.rufe.length, 1);
+  assert.match(r.hinweise.join(), /Keine Verbindung/);
+  n.warte(61000);
+  await n.finde('Gibtesnicht', hier);
+  assert.equal(n.rufe.length, 2);
+  n.warte(61000);
+  await n.finde('REWE Testabc', hier); // eigene Treffer da: kurz warten
+  assert.equal(n.rufe.at(-1).limit, 6000);
+});
+
+test('beim Tippen wird nie das ganze Verzeichnis geladen', async () => {
+  const n = totesNetz();
+  for (const q of ['Gibtesnicht', 'Teststraße 99', 'Padel Nirgendwo']) await n.finde(q, hier);
+  await n.finde('Gibtesnicht', {});
+  assert.ok(!n.geladen.some(p => /21_255|26_259/.test(p)), n.geladen.join());
+  await n.finde('Gibtesnicht', { ...hier, abgeschickt: true });
+  assert.ok(n.geladen.some(p => p.includes('21_255')));
 });
 
 const route = async (von, nach, vmax, wahl = {}) => {

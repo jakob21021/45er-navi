@@ -195,6 +195,9 @@ export function verstehe(anfrage, { korrigiere = true } = {}) {
   return { ...ergebnis, text: wie(a, b), kategorie };
 }
 
+// Ist das ein bekannter Begriff (Kategorie, Marke, Umgangssprache)?
+export const bekannterBegriff = text => BEGRIFFE.has(normal(text));
+
 // Passt ein Suchwort zur Kategorie eines Ortes? ("Kino" passt zu jedem Kino, auch ohne das Wort im Namen)
 export function wortFuer(wort, kategorien) {
   const b = BEGRIFFE.get(wort);

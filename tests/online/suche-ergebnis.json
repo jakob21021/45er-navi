@@ -2,10 +2,10 @@
  "hinweis": "Simulierte Standorte (Stadtmitte). Stand je Ort unter \"lauf\".",
  "orte": {
   "Castrop-Rauxel": {
-   "lauf": "2026-12-22T13:41",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 9,
+   "anfragen": 0,
+   "sekunden": 1,
    "zeilen": [
     {
      "frage": "Padel",
@@ -102,16 +102,15 @@
      "treffer": 1,
      "erster": "Rathaus Castrop-Rauxel",
      "km": 1,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   },
   "Bochum": {
-   "lauf": "2026-12-22T13:41",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 9,
+   "anfragen": 0,
+   "sekunden": 0,
    "zeilen": [
     {
      "frage": "Padel",
@@ -208,16 +207,15 @@
      "treffer": 1,
      "erster": "Foyer Bürgerbüro",
      "km": 0.1,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   },
   "Dortmund": {
-   "lauf": "2026-12-22T13:41",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 8,
+   "anfragen": 0,
+   "sekunden": 0,
    "zeilen": [
     {
      "frage": "Padel",
@@ -314,16 +312,15 @@
      "treffer": 1,
      "erster": "Rathaus",
      "km": 0.3,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   },
   "Herne": {
-   "lauf": "2026-12-22T13:41",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 8,
+   "anfragen": 0,
+   "sekunden": 0,
    "zeilen": [
     {
      "frage": "Padel",
@@ -420,16 +417,15 @@
      "treffer": 1,
      "erster": "Rathaus Herne",
      "km": 0.4,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   },
   "Recklinghausen": {
-   "lauf": "2026-12-22T13:41",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 9,
+   "anfragen": 0,
+   "sekunden": 0,
    "zeilen": [
     {
      "frage": "Padel",
@@ -526,16 +522,15 @@
      "treffer": 1,
      "erster": "Recklinghausen Rathaus",
      "km": 0.3,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   },
   "Essen": {
-   "lauf": "2026-12-22T13:42",
+   "lauf": "2026-12-22T13:47",
    "verzeichnis": true,
-   "anfragen": 1,
-   "sekunden": 8,
+   "anfragen": 0,
+   "sekunden": 0,
    "zeilen": [
     {
      "frage": "Padel",
@@ -632,8 +627,7 @@
      "treffer": 2,
      "erster": "Theater im Rathaus",
      "km": 0.4,
-     "quelle": "osm",
-     "onlineFehler": true
+     "quelle": "osm"
     }
    ]
   }

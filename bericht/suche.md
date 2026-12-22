@@ -7,6 +7,12 @@ Stand: 2026-12-22. Nichts wurde im Auto oder auf dem iPhone ausprobiert, alle St
 2. **Photon** dazu: Adressen, PLZ, Stadtteile, Sehenswürdigkeiten, alles außerhalb.
 3. **Nominatim** nur als Ersatz, wenn Photon ausfällt, und nur nach abgeschickter Suche (nie beim Tippen, nie für Kategorien).
 
+## Eigene Daten zuerst
+- Städte, Stadtteile und PLZ stehen in `docs/daten/ortsnamen.json` (54 KB; Mittelpunkt = dichteste Stelle mit Läden und Gaststätten, in Städten am Hauptbahnhof). Erzeugt mit `node werkzeug/baue-ortsnamen.mjs`, **nach jedem Datenbau neu ausführen**.
+- Reicht das Verzeichnis, wird Photon nicht gefragt. Sonst wartet die Suche kurz (2,5 s mit eigenen Treffern, 6 s ohne) und lässt Photon nach einem Ausfall eine Minute in Ruhe.
+- Beim Tippen: Namen höchstens 25 km um Standort oder genannten Ort, Kategorien höchstens 50 km. Das ganze Verzeichnis lädt nur eine abgeschickte Suche.
+- Stichprobe mit echten Daten und ausgefallenem Photon: Städte, Stadtteile, PLZ und Rathaus-Anschriften ohne Anfrage in unter 0,5 s (am PC). Nur eine Suche ohne jeden Treffer wartet einmal 6 s.
+
 ## Quellenvergleich
 | Quelle | Aktualität | Abdeckung | Kosten / Schlüssel | Lizenz | Regeln | Ergebnis |
 |---|---|---|---|---|---|---|
@@ -30,7 +36,7 @@ Fest eingebautes Kabel mit Haushaltsstecker, Ladesäule nur mit Adapter ([Opel-K
 „Passt“ heißt: Der Stecker passt. Ob das kurze Kabel bis zur Dose reicht und ob die Säule frei ist, weiß die App nicht.
 
 ## Testergebnisse
-Matrix: je Ort Padel, Paddle, McDonald's, Mecces, REWE, Döner, Eishalle, Kino, Parkplatz, Apotheke, Ladestation und die Anschrift des Rathauses. „Bestanden“ heißt: unter den ersten drei Treffern steht einer mit passender Kategorie, passendem Namen oder passender Straße. Ob es den Ort noch gibt und er offen hat, wurde nicht nachgeprüft.
+Matrix (letzter Lauf ohne eine einzige Online-Anfrage): je Ort Padel, Paddle, McDonald's, Mecces, REWE, Döner, Eishalle, Kino, Parkplatz, Apotheke, Ladestation und die Anschrift des Rathauses. „Bestanden“ heißt: unter den ersten drei Treffern steht einer mit passender Kategorie, passendem Namen oder passender Straße. Ob es den Ort noch gibt und er offen hat, wurde nicht nachgeprüft.
 
 | Ort | mit Ortsverzeichnis (Photon war ausgefallen) | nur Photon (vor dem Einbau des Verzeichnisses) |
 |---|---|---|
@@ -56,7 +62,9 @@ Offline: `node --test tests/*.test.mjs`. Online: `node tests/online/suche.mjs 1`
 - Fällt Photon aus: Adressen aus dem Verzeichnis, Städte über ihr Rathaus, sonst Nominatim bei abgeschickter Suche. Ohne Verzeichnis gibt es dann keine Kategorien.
 - Tippfehler werden nur bei bekannten Begriffen und Marken verbessert. Ein vertippter Ortsname wird nicht geraten.
 - Öffnungszeiten nur, soweit `zeiten.js` die Schreibweise lesen kann.
-- Seltene oder vertippte Namen laden das ganze Verzeichnis (**26 MB** entpackt, am PC 1 bis 1,5 s). Auf dem iPhone nicht gemessen; notfalls Paket D kleinere Kacheln bauen lassen oder die Namenssuche auf 50 km begrenzen.
+- Beim Tippen endet die Namenssuche bei 25 km; weiter weg findet erst „Suchen“. Ohne Standort und ohne Ort sucht beim Tippen nur Photon.
+- Eine abgeschickte Suche nach einem seltenen Namen lädt das ganze Verzeichnis (26 MB entpackt, rund 6 MB Mobilfunk); auf dem iPhone nicht gemessen.
+- Städte am Rand der Region, die abgeschnitten sind (z. B. Köln), stehen nicht in der Ortstabelle.
 - „Erreichbar“ ist vor der echten Route eine Schätzung (Luftlinie × 1,3).
 
 ## Für den Einbau (Paket U)
@@ -71,9 +79,10 @@ entlang(text, { strecke, abMeter, berechne, vmax, faktor, gesperrt, zwischen, ka
 - `auswahlKategorien` als Knöpfe zeigen und die Wahl als `kategorie` zurückgeben. `lade.stufe`, `lade.text`, `lade.stecker` anzeigen.
 - Nach echten Fahrzeiten `ordneTreffer(liste)`. `gesperrt: speicher.sperren.liste()` mitgeben.
 - Speicher neu: `suchen.merke/liste/entferne/loesche`, `ziele.training/setzeTraining`, `ziele.vorschlaege()`, `ziele.wiederkehrende()`, `ziele.vergiss(punkt)`, `ziele.vergissMuster(punkt)`.
-- `sw.js`: `suche.js`, `begriffe.js`, `kategorien.js`, `netz.js`, `zeiten.js` und die Kacheln `daten/orte/` offline halten.
+- `sw.js`: `suche.js`, `begriffe.js`, `kategorien.js`, `netz.js`, `zeiten.js` `daten/ortsnamen.json` und die Kacheln `daten/orte/` offline halten.
 - Quellen nennen: © OpenStreetMap-Mitwirkende, Photon, Nominatim. Datenschutztext ergänzen: Die Suche schickt den Standort gerundet an Photon (rund 1 km, bei „in der Nähe“ rund 100 m), im Ersatzfall einen Kartenausschnitt an Nominatim.
 
 ## Abweichungen vom Bauplan
-- Zusätzliche Optionen (`abgeschickt`, `gesperrt`, `art`, `reichweiteM`) und Felder (`kategorien`, `abstand`, `abstandOrt`, `erreichbar`, `quelle`, `verstanden.ortPunkt`, `mitteArt`), dazu `baueSuche()` und `ordneTreffer()`.
+- Zusätzliche Optionen (`abgeschickt`, `gesperrt`, `art`, `reichweiteM`) und Felder (`kategorien`, `abstand`, `abstandOrt`, `erreichbar`, `quelle`, `verstanden.ortPunkt`, `mitteArt`), dazu `baueSuche()` und `ordneTreffer()`; neue Datei `daten/ortsnamen.json` mit eigenem Werkzeug.
+- Adressen werden zuerst im Verzeichnis gesucht, erst dann bei Photon.
 - Die eigenen Datendateien werden mit `fetch` geladen, nicht über `hole()` (sonst 1 Datei pro Sekunde).
