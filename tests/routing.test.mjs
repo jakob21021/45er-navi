@@ -169,3 +169,15 @@ test('Alternativen: Doppelte zusammengefasst, Namen nach Messwerten', async () =
 test('Alternativen: fällt der Dienst mittendrin aus, bleibt das Fertige', async () => {
   antworten = [text(schein(GUT)), haengt]; assert.equal((await D.berechneAlternativen(START, ZIEL, 45)).length, 1);
 });
+
+test('Gespeicherte Strecke wird vor dem Weiterfahren neu geprüft', () => {
+  const lade = () => JSON.parse(JSON.stringify(S.baueStrecke(structuredClone(echt), 45)));
+  assert.ok(S.nachpruefen(lade()));
+  const verboten = lade(); // altes Ergebnis sagt „geprüft“, die Daten sagen Kraftfahrstraße
+  verboten.abschnitte[1].merkmale.motorroad = 'yes';
+  assert.equal(S.nachpruefen(verboten), null);
+  for (const kaputt of [null, {}, { ...lade(), abschnitte: undefined }, { ...lade(), abschnitte: [] }, { ...lade(), meter: [0] }]) assert.equal(S.nachpruefen(kaputt), null);
+  const s = lade(), sperre = { punkt: S.punktBei(s, s.laenge / 2), radius: 30 };
+  assert.equal(S.nachpruefen(s, 0, [sperre]), null, 'neue Sperre auf dem Rest');
+  assert.ok(S.nachpruefen(lade(), s.laenge / 2 + 100, [sperre]), 'schon vorbeigefahren');
+});

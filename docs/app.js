@@ -1,6 +1,6 @@
 // Oberfläche der 45er Navi: verbindet Karte, Routen, GPS, Ansagen, Reichweite und Speicher.
 import { suche, berechne, ordne, KONTAKT } from './dienste.js';
-import { abstand } from './strecke.js';
+import { abstand, nachpruefen } from './strecke.js';
 import { GRENZEN } from './pruefung.js';
 import { sprich, stumm, entsperren } from './ansagen.js';
 import { FAHRZEUGE } from './fahrzeuge.js';
@@ -277,7 +277,7 @@ $('akku').onclick = zeigeAkku;
 
 // Reichweite auf der Karte: nur auf Knopfdruck, eine Anfrage nach der anderen
 async function zeigeWeite(mitRueckfahrt) {
-  merkeAkku(); schliesse('b-akku'); z.stopp?.abort(); z.auftrag++; z.ziel = null; karte.zeigeRouten([]); karte.zeigeHalte(null); wechsle('weite');
+  merkeAkku(); schliesse('b-akku'); z.stopp?.abort(); z.weite?.abort(); z.auftrag++; z.ziel = null; karte.zeigeRouten([]); karte.zeigeHalte(null); wechsle('weite');
   const stopp = z.weite = new AbortController(), text = $('weitetext'), lauf = $('weitelauf'); let nr = 0;
   lauf.hidden = false; lauf.max = mitRueckfahrt ? 20 : 8; lauf.value = 0; text.textContent = 'Standort wird gesucht …';
   try {
@@ -295,7 +295,7 @@ $('weit-einfach').onclick = () => zeigeWeite(false); $('weit-zurueck').onclick =
 const ARTNAME = { schnell: 'Schnellste', kurz: 'Kürzeste', sparsam: 'Sparsamste', entspannt: 'Ruhigste' };
 async function plane() {
   if (!z.ziel) return;
-  z.stopp?.abort(); const nr = ++z.auftrag, stopp = z.stopp = new AbortController(), aktuell = () => nr === z.auftrag;
+  z.stopp?.abort(); z.weite?.abort(); const nr = ++z.auftrag, stopp = z.stopp = new AbortController(), aktuell = () => nr === z.auftrag;
   Object.assign(z, { routen: [], wahl: 0, selbst: false }); wechsle('route'); zeigeRouten(); karte.zeigeRouten([]); karte.zeigeLuftlinie(null);
   karte.zeigeHalte(z.ziel.punkt, z.zwischen.map(p => p.punkt)); routenMeldung('Route wird berechnet …');
   try {
@@ -613,8 +613,9 @@ function zeigeWieder() {
   const a = speicher.fahrt.lade(), w = $('wieder'); w.hidden = !a; if (!a) return;
   const rest = a.strecke ? `, noch ${alsKm(Math.max(0, a.strecke.laenge - (a.meter || 0)))} km` : '';
   w.replaceChildren(baue('b', {}, `Weiter nach ${a.ziel.name}?`), `Unterbrochen um ${alsUhr(a.zeit)} Uhr${rest}`, baue('div.reihe', {}, baue('button', { onclick: () => {
-    w.hidden = true; z.ziel = a.ziel; z.start = null; z.zwischen = (a.zwischen || []).map((punkt, i) => ({ name: `Zwischenziel ${i + 1}`, punkt })); z.routen = a.strecke ? [a.strecke] : []; z.wahl = 0;
-    if (a.strecke?.punkte?.length > 1 && a.strecke.pruefung && a.strecke.pruefung.stufe !== 'abgelehnt') losfahren({ strecke: a.strecke, alt: a }); else plane();
+    w.hidden = true; z.ziel = a.ziel; z.start = null; z.zwischen = (a.zwischen || []).map((punkt, i) => ({ name: `Zwischenziel ${i + 1}`, punkt }));
+    const s = nachpruefen(a.strecke, a.meter || 0, speicher.sperren.liste()); z.routen = s ? [s] : []; z.wahl = 0;
+    if (s) losfahren({ strecke: s, alt: a }); else plane();
   } }, 'Weiterfahren'), baue('button', { onclick: () => { speicher.fahrt.verwerfe(); w.hidden = true; } }, 'Verwerfen')));
 }
 

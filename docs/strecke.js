@@ -61,6 +61,18 @@ function leseAbschnitte(zeilen = [], s) {
   return aus;
 }
 
+// Gespeicherte Strecke vor dem Weiterfahren noch einmal prüfen: die Regeln können seit dem Speichern strenger
+// geworden sein, und es kann eine neue Sperre auf dem Rest liegen. null = nicht benutzen, neu rechnen.
+export function nachpruefen(s, ab = 0, gesperrt = []) {
+  if (!(s?.punkte?.length > 1) || s.meter?.length !== s.punkte.length || !Array.isArray(s.abschnitte) || !Array.isArray(s.zwischen) || !(s.laenge > 0)) return null;
+  let p;
+  try { p = pruefe(s.abschnitte, s.laenge, [0, ...s.zwischen.map(z => z.meter), s.laenge]); } catch { return null; }
+  const { besonderheiten, ...pruefung } = p;
+  if (pruefung.stufe === 'abgelehnt') return null;
+  if (gesperrt.some(g => projiziere(s, g.punkt, ab).abstand < g.radius * .8)) return null;
+  return Object.assign(s, { pruefung });
+}
+
 // Position auf die Linie setzen. Sucht nur zwischen vonM und bisM (Meter ab Start).
 export function projiziere(s, pos, vonM = 0, bisM = Infinity) {
   const kx = Math.cos(pos[1] * Math.PI / 180) * GRAD;
