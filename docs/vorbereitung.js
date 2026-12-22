@@ -5,14 +5,13 @@ import { ladeMessstellen, HINWEIS } from './messstellen.js';
 import { abstand } from './strecke.js';
 import { alsUhr, alsWeg } from './fahrt.js';
 import { $, baue, bild } from './oberflaeche.js';
-import { tageText } from './ablauf.js';
+import { stufeVon, tageText } from './ablauf.js';
 
 const ART = { tempo: 'Geschwindigkeit', rotlicht: 'Rotlicht', 'rotlicht-tempo': 'Rotlicht und Geschwindigkeit', abschnitt: 'Abschnittskontrolle', mobil: 'Mobile Kontrolle' };
-const GRUPPEN = { bestaetigt: ['Bestätigt', 'Feste Anlage, von der Stadt gemeldet.'], begrenzt: ['Zeitlich begrenzt angekündigt', 'Von der Stadt für diese Tage angekündigt, meist ohne genaue Stelle.'], moeglich: ['Möglich oder unvollständig', 'Aus OpenStreetMap oder aus Verzeichnissen. Das ist keine Ankündigung, und es kann veraltet sein.'] };
+const GRUPPEN = { bestaetigt: ['Bestätigt', 'Feste Anlage, von der Stadt gemeldet.'], fest: ['Fest eingetragen', 'Feste Anlage laut OpenStreetMap, nicht amtlich bestätigt. Sie kann abgebaut oder verlegt sein.'], begrenzt: ['Zeitlich begrenzt angekündigt', 'Von der Stadt für diese Tage angekündigt, meist ohne genaue Stelle.'], moeglich: ['Möglich oder unvollständig', 'Mögliche Stellen aus Verzeichnissen der Städte oder widersprüchliche Angaben. Das ist keine Ankündigung, und es kann veraltet sein.'] };
 const VERLASS = { amtlich: 'Angabe der Stadt', gemeinschaft: 'Von Freiwilligen eingetragen, nicht amtlich geprüft', widerspruechlich: 'Quellen widersprechen sich' };
 const ZUSTAND = { ok: '', fehler: 'Abruf fehlgeschlagen', veraltet: 'veraltet', 'nicht eingerichtet': 'noch nicht eingerichtet' };
 
-export const stufeVon = s => (s.dauer === 'begrenzt' ? 'begrenzt' : s.bestaetigt && s.dauer === 'dauerhaft' && s.verlaesslichkeit !== 'widerspruechlich' ? 'bestaetigt' : 'moeglich');
 // Schalter: feste Anlagen und Angaben der Städte
 export const gewaehlt = (stellen, e) => stellen.filter(s => (s.dauer === 'dauerhaft' ? e.messFest : e.messAmtlich));
 const tag = t => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });

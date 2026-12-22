@@ -144,7 +144,7 @@ body:not([data-ansicht="start"]) #bereich, [data-stufe="gross"][data-ansicht="st
 
 /* Fahrtvorbereitung */
 [data-ansicht="vorbereitung"] #tafel { max-height: 56dvh; } #v-unter { color: var(--leise); } #v-inhalt { overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding-bottom: 8px; } #v-inhalt > .haupt { margin: 14px 0 10px; } #v-inhalt .reihe { margin-bottom: 8px; }
-.punkt { width: 20px; height: 20px; flex: none; display: inline-block; border-radius: 50%; border: 2.5px solid #1560ac; background: #fff; } .punkt.bestaetigt { background: #1560ac; } .punkt.begrenzt { background: var(--gelb); border-color: var(--teer); } h3 .punkt { vertical-align: -4px; margin-right: 8px; } .v-gruppe .eintrag { padding-left: 2px; } .v-gruppe .fund > ul { list-style: disc; padding-left: 40px; gap: 3px; font-size: .9375rem; }
+.punkt { width: 20px; height: 20px; flex: none; display: inline-block; border-radius: 50%; border: 2.5px solid #1560ac; background: #fff; } .punkt.bestaetigt { background: #1560ac; } .punkt.fest { background: #8fc1f0; } .punkt.begrenzt { background: var(--gelb); border-color: var(--teer); } h3 .punkt { vertical-align: -4px; margin-right: 8px; } .v-gruppe .eintrag { padding-left: 2px; } .v-gruppe .fund > ul { list-style: disc; padding-left: 40px; gap: 3px; font-size: .9375rem; }
 
 /* Punkt */
 #t-punkt .haupt { margin-top: 14px; } #punktort { color: var(--leise); }

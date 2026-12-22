@@ -228,9 +228,9 @@ export class Karte {
   zeigeVorbereitung(punkte, beiTipp) {
     this.raeumeVorbereitung(); this.daten.vorb = punkte; this.beiVorb = beiTipp;
     if (!this.bereit) return;
-    const farbe = (a, b, c) => ['match', ['get', 'stufe'], 'bestaetigt', a, 'begrenzt', b, c];
+    const farbe = (a, f, b, c) => ['match', ['get', 'stufe'], 'bestaetigt', a, 'fest', f, 'begrenzt', b, c];
     this.m.addSource('vorb', { type: 'geojson', data: sammlung(punkte.map(p => ({ type: 'Feature', properties: { id: p.id, stufe: p.stufe }, geometry: { type: 'Point', coordinates: p.punkt } }))) });
-    this.m.addLayer({ id: 'vorb', type: 'circle', source: 'vorb', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 10], 'circle-color': farbe('#1560ac', GELB, '#ffffff'), 'circle-stroke-color': farbe('#ffffff', SCHWARZ, '#1560ac'), 'circle-stroke-width': 2.5 } });
+    this.m.addLayer({ id: 'vorb', type: 'circle', source: 'vorb', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 10], 'circle-color': farbe('#1560ac', '#8fc1f0', GELB, '#ffffff'), 'circle-stroke-color': farbe('#ffffff', '#1560ac', SCHWARZ, '#1560ac'), 'circle-stroke-width': 2.5 } });
     this.m.addLayer({ id: 'vorb-an', type: 'circle', source: 'vorb', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': 17, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': this.nacht ? '#fff' : SCHWARZ, 'circle-stroke-width': 3 } });
   }
   waehleVorbereitung(id) { if (this.m.getLayer('vorb-an')) this.m.setFilter('vorb-an', ['==', ['get', 'id'], id ?? '']); }

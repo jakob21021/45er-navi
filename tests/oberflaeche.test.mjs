@@ -188,3 +188,14 @@ test('Angekündigte Tage: aufeinanderfolgende als Zeitraum', () => {
   assert.equal(tageText(['2026-12-31', '2027-01-01']), 'Do., 31.12., Fr., 1.1.');
   assert.equal(tageText(['2026-12-22']), 'Di., 22.12.');
 });
+
+test('Fahrtvorbereitung: vier klar getrennte Gruppen', () => {
+  const { stufeVon } = A;
+  const s = f => ({ dauer: 'dauerhaft', punkt: [7, 51], bestaetigt: false, verlaesslichkeit: 'gemeinschaft', ...f });
+  assert.equal(stufeVon(s({ bestaetigt: true, verlaesslichkeit: 'amtlich' })), 'bestaetigt');
+  assert.equal(stufeVon(s()), 'fest');
+  assert.equal(stufeVon(s({ punkt: null })), 'moeglich');
+  assert.equal(stufeVon(s({ verlaesslichkeit: 'widerspruechlich' })), 'moeglich');
+  assert.equal(stufeVon(s({ dauer: 'begrenzt' })), 'begrenzt');
+  assert.equal(stufeVon(s({ dauer: 'moeglich', verlaesslichkeit: 'amtlich' })), 'moeglich');
+});

@@ -174,3 +174,7 @@ export function tageText(tage, tag = d => new Date(d).toLocaleDateString('de-DE'
   for (let i = 0; i < l.length; i++) { let j = i; while (j + 1 < l.length && nr(l[j + 1]) === nr(l[j]) + 1) j++; const von = tag(l[i] + 'T12:00'), bis = tag(l[j] + 'T12:00'); aus.push(j === i ? von : j === i + 1 ? `${von}, ${bis}` : `${von} bis ${bis}`); i = j; }
   return aus.join(', ');
 }
+
+// Fahrtvorbereitung: Gruppe einer Messstelle
+export const stufeVon = s => (s.dauer === 'begrenzt' ? 'begrenzt' : s.bestaetigt && s.dauer === 'dauerhaft' && s.verlaesslichkeit !== 'widerspruechlich' ? 'bestaetigt'
+  : s.dauer === 'dauerhaft' && s.punkt && s.verlaesslichkeit === 'gemeinschaft' ? 'fest' : 'moeglich');
