@@ -4,7 +4,7 @@ import { abstand } from './strecke.js';
 import { GRENZEN } from './pruefung.js';
 import { sprich, stumm, entsperren } from './ansagen.js';
 import { FAHRZEUGE } from './fahrzeuge.js';
-import { prognose, bedarfAbschnitt, lerne, persoenlicheReichweite, temperaturAnfrage, leseTemperatur, temperaturFaktor, reichweitenZiele } from './reichweite.js';
+import { prognose, bedarfAbschnitt, lerne, persoenlicheReichweite, temperaturAnfrage, leseTemperatur, reichweitenZiele } from './reichweite.js';
 import { speicher, bleibeErhalten, speichereDatei } from './speicher.js';
 import { Karte } from './karte.js';
 import { FARBEN, maleSymbol } from './fahrzeugsymbol.js';
@@ -228,7 +228,7 @@ const lagewerte = () => ({ fahrzeug: AUTO, reichweiteVoll: e.reichweiteVoll, res
 const temperatur = () => (e.temperaturAuto ? z.wetter?.grad ?? null : e.temperatur);
 const leereStrecke = { laenge: 0, punkte: [], meter: [], hinweise: [] };
 function jetztReichweite(stand) { // Kilometer, die man beim aktuellen Wetter noch fahren kann
-  try { return prognose({ strecke: leereStrecke, stand, ...lagewerte() }).jetztKm * temperaturFaktor(temperatur()); } catch { return null; }
+  try { return prognose({ strecke: leereStrecke, stand, ...lagewerte() }).heute.jetztKm; } catch { return null; }
 }
 const standText = s => s.prozent != null ? `${Math.round(s.prozent)} %` : `${Math.round(s.km)} km`;
 function zeigeAkkuknopf() {
@@ -333,8 +333,9 @@ function akkuFuer(s, mehr = {}) { const stand = speicher.akku.stand(); if (!stan
 function akkuband(p) {
   const voll = Math.max(p.reichweiteVoll, p.jetztKm), pr = km => Math.min(100, Math.max(0, km / voll * 100)), von = pr(p.restVon), bis = pr(p.restBis), jetzt = pr(p.jetztKm);
   const stueck = (k, a, b) => baue('i.' + k, { style: `left:${a}%;width:${Math.max(0, b - a)}%` });
-  return baue('div.band', { role: 'img', 'aria-label': `Jetzt etwa ${Math.round(p.jetztKm)} km, am Ziel noch ${alsSpanne(p.restVon, p.restBis)}` },
-    stueck('braucht', bis, jetzt), stueck('vielleicht', von, bis), stueck('bleibt', 0, von), stueck('reserve', 0, pr(e.reserveKm)), baue('span', { style: 'left:0' }, 'Reserve'), baue('span', { style: `right:${100 - jetzt}%` }, `jetzt ${Math.round(p.jetztKm)} km`));
+  const h = p.heute, marke = jetzt > 50 ? `right:${100 - jetzt}%` : `left:max(${jetzt}%, 4.5rem)`; // nie über „Reserve“ schreiben
+  return baue('div.band', { role: 'img', 'aria-label': `Jetzt etwa ${Math.round(h.jetztKm)} km, am Ziel noch ${alsSpanne(h.restVon, h.restBis)}` },
+    stueck('braucht', bis, jetzt), stueck('vielleicht', von, bis), stueck('bleibt', 0, von), stueck('reserve', 0, pr(e.reserveKm)), baue('span', { style: 'left:0' }, 'Reserve'), baue('span', { style: marke }, `jetzt ${Math.round(h.jetztKm)} km`));
 }
 function zeigeRouten() {
   if (!z.ziel) return;
@@ -345,14 +346,14 @@ function zeigeRouten() {
     const an = i === z.wahl, p = akkuFuer(s), dauer = s.dauer * z.faktor, gut = p && !p.fehler;
     const zeile = (klasse, symbol, text, klein) => baue('li.ampel.' + klasse, {}, bild(symbol), baue('span', {}, text, klein && baue('small', {}, klein)));
     const kopf = baue('button', { onclick: () => waehleRoute(i), 'aria-pressed': String(an) }, baue('span.dauer', {}, alsDauer(dauer)), baue('span.art', {}, ARTNAME[s.art] ?? 'Route'),
-      baue('span.mass', {}, `${alsKm(s.laenge)} km, Ankunft ${alsUhr(Date.now() + dauer * 1000)}`), !an && gut && baue('span.kurzampel', { title: AMPEL[p.ampel][1] }, bild(AMPEL[p.ampel][0], p.ampel), ` ${alsSpanne(p.restVon, p.restBis)}`));
+      baue('span.mass', {}, `${alsKm(s.laenge)} km, Ankunft ${alsUhr(Date.now() + dauer * 1000)}`), !an && gut && baue('span.kurzampel', { title: AMPEL[p.ampel][1] }, bild(AMPEL[p.ampel][0], p.ampel), ` ${alsSpanne(p.heute.restVon, p.heute.restBis)}`));
     const r = baue('div.route' + (an ? '.an' : ''), {}, kopf); if (!an) return r;
     const l = [];
     if (!p) l.push(baue('li.ampel.grau', {}, bild('frage'), baue('button', { onclick: zeigeAkku }, 'Akkustand eingeben, dann siehst du, ob es reicht')));
     else if (p.fehler) l.push(zeile('grau', 'frage', p.fehler));
     else {
       const [sy, text] = AMPEL[p.ampel], [rs, rt] = RUECK[p.rueckfahrt.ampel];
-      l.push(zeile(p.ampel, sy, text, `Am Ziel bleiben geschätzt ${alsSpanne(p.restVon, p.restBis)}.`), akkuband(p));
+      l.push(zeile(p.ampel, sy, text, `Am Ziel bleiben geschätzt ${alsSpanne(p.heute.restVon, p.heute.restBis)}.`), akkuband(p));
       l.push(zeile(p.rueckfahrt.ampel, rs, rt, p.rueckfahrt.ampel === 'gruen' ? 'Gleicher Weg angenommen.' : p.laden.amZielProzent == null ? 'Auch voll geladen am Ziel nicht sicher.' : `Am Ziel auf ${p.laden.amZielProzent} % laden, etwa ${alsDauer((p.laden.amZielMinuten || 1) * 60)}.`));
     }
     const { stufe, stellen } = s.pruefung;
@@ -476,7 +477,7 @@ function zeigeFahrt() {
   const rest = a.restZeit * z.faktor, p = fahrtAkku();
   setze('f-ankunft', alsUhr(Date.now() + rest * 1000)); setze('f-zeit', alsDauer(rest)); setze('f-km', alsKm(a.rest));
   const r = $('f-reichweite').querySelector('dd'); r.className = p?.ampel ?? 'grau'; r.querySelector('use').setAttribute('href', '#i-' + (p ? AMPEL[p.ampel][0] : 'frage'));
-  const rt = p ? `${Math.round(Math.max(0, p.jetztKm * temperaturFaktor(temperatur()) - a.umweg / 1000))} km` : '–'; if (r.lastElementChild.textContent !== rt) r.lastElementChild.textContent = rt;
+  const rt = p ? `${Math.round(Math.max(0, p.heute.jetztKm - a.umweg / 1000))} km` : '–'; if (r.lastElementChild.textContent !== rt) r.lastElementChild.textContent = rt;
   r.title = p ? AMPEL[p.ampel][1] : 'Kein Akkustand eingegeben';
   // Eine Meldung zur Zeit, die wichtigste zuerst
   const stelle = aufLinie && stelleVoraus(s, l.meter);

@@ -218,6 +218,8 @@ export function prognose(eingabe) {
 
   const jetztKm = Math.max(0, startKm - gefahren);
   return {
+    // dasselbe in Kilometern beim heutigen Wetter: diese Zahlen gehören auf den Bildschirm
+    heute: { jetztKm: rund(jetztKm * f), restVon: rund(ziel.restVon * f), restBis: rund(ziel.restBis * f) },
     jetztKm: rund(jetztKm),
     jetztProzent: rund(Math.min(100, jetztKm / eigen.km * 100)),
     bedarfKm: rund(Math.max(0, hin.km / f - gefahren)),

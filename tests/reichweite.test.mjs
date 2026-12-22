@@ -213,3 +213,11 @@ test('Fahrzeugdaten und Temperaturquelle', () => {
   assert.equal(leseTemperatur({ current: { temperature_2m: -3.2 } }), -3.2);
   assert.equal(leseTemperatur({}), null);
 });
+
+test('Anzeige in Kilometern beim heutigen Wetter', () => {
+  const kalt = fahre({ strecke: flach(10), temperatur: -7 }), f = temperaturFaktor(-7);
+  assert.ok(Math.abs(kalt.heute.jetztKm - kalt.jetztKm * f) < .11); // Akkuknopf und Band zeigen dieselbe Zahl
+  assert.ok(kalt.heute.restBis < kalt.restBis && kalt.heute.restVon < kalt.restVon);
+  const warm = fahre({ strecke: flach(10) });
+  assert.equal(warm.heute.jetztKm, warm.jetztKm);
+});
