@@ -222,13 +222,14 @@ function ausLhp(j) {
 }
 
 const BAU = ['baustelle', 'behinderung', 'sperrung'];
-const QUELLEN = [
+// aus: true = abgeschaltet, wird nie gefragt. Bochum: Lizenz widersprüchlich (bericht/verkehr.md); wieder an: Zeile streichen, Texte anpassen.
+export const QUELLEN = [
   { name: 'Deutscher Wetterdienst', arten: DWD_ARTEN.map(a => a[1]), gebiet: null, frist: 5 * MIN, lies: ausDwd,
     url: k => 'https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden&outputFormat=application/json&count=600'
       + `&bbox=${[k[1], k[0], k[3], k[2]].map(x => x.toFixed(2)).join(',')},EPSG:4326` },
   { name: 'Hochwasserportal (LHP)', arten: ['hochwasser'], gebiet: null, frist: 10 * MIN, lies: ausLhp,
     url: () => 'https://api.hochwasserzentralen.de/public/v1/data/alerts?states=NW' },
-  { name: 'Stadt Bochum', arten: BAU, gebiet: [51.41, 7.10, 51.54, 7.35], frist: 60 * MIN, lies: ausBochum,
+  { name: 'Stadt Bochum', aus: true, arten: BAU, gebiet: [51.41, 7.10, 51.54, 7.35], frist: 60 * MIN, lies: ausBochum,
     url: () => 'https://geoservicekkm.bochum.de/arcgis/rest/services/maponline/Baustellen/MapServer/2/query?where=1%3D1&outFields=*&outSR=4326&f=geojson' },
   { name: 'Stadt Dortmund', arten: BAU, gebiet: [51.41, 7.30, 51.61, 7.65], frist: 60 * MIN, lies: ausDortmund,
     url: () => 'https://open-data.dortmund.de/api/explore/v2.1/catalog/datasets/fb66-baustellen-tagesaktuell/exports/json' },
@@ -272,11 +273,11 @@ function ohneDoppelte(liste) {
   return aus;
 }
 
-// strecke (aus berechne) oder ausschnitt = [süd, west, nord, ost]. holer und speicher nur für Tests.
-export async function ladeVerkehr({ strecke, ausschnitt, jetzt = Date.now(), signal, arten, holer = hole, speicher = gemerkt } = {}) {
+// strecke (aus berechne) oder ausschnitt = [süd, west, nord, ost]. holer, speicher und auswahl nur für Tests.
+export async function ladeVerkehr({ strecke, ausschnitt, jetzt = Date.now(), signal, arten, holer = hole, speicher = gemerkt, auswahl = QUELLEN.filter(q => !q.aus) } = {}) {
   if (!strecke?.punkte?.length && !ausschnitt) throw new TypeError('ladeVerkehr braucht strecke oder ausschnitt');
   const k = strecke?.punkte?.length ? kasten(strecke.punkte) : ausschnitt;
-  const teil = await Promise.all(QUELLEN.filter(q => !arten || q.arten.some(a => arten.includes(a))).map(q =>
+  const teil = await Promise.all(auswahl.filter(q => !arten || q.arten.some(a => arten.includes(a))).map(q =>
     q.gebiet && !schneidet(q.gebiet, k)
       ? { meldungen: [], quelle: { name: q.name, stand: null, abruf: null, zustand: 'nicht-noetig' } }
       : eine(q, k, { jetzt, signal, holer, speicher })));
@@ -296,7 +297,7 @@ export async function ladeVerkehr({ strecke, ausschnitt, jetzt = Date.now(), sig
     if (q.zustand === 'ausfall') hinweise.push(`${q.name}: zurzeit nicht erreichbar.`);
     if (q.zustand === 'veraltet') hinweise.push(`${q.name}: nicht erreichbar, Stand von ${uhr(q.abruf)}.`);
   }
-  if (!arten || arten.some(a => BAU.includes(a))) hinweise.push('Baustellen nur aus Bochum, Dortmund und Herne. Für alle anderen Orte sind sie unbekannt.');
+  if (!arten || arten.some(a => BAU.includes(a))) hinweise.push('Baustellen nur aus Dortmund und Herne. Für alle anderen Orte sind sie unbekannt.');
   return { meldungen, quellen, hinweise };
 }
 

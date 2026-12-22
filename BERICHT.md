@@ -1,14 +1,14 @@
 # Bericht: 45er Navi, Version 3.0
 
-Stand: 22.12.2026, Branch `entwicklung-3`. **Version 3.0 ist nicht veröffentlicht.** Online ist weiter Version 2.0.
+Stand: 22.12.2026. **Version 3.0 ist seit dem 22.12.2026 veröffentlicht** (Branch `main`), ohne die Bochumer Baustellendaten.
 
 ## Kurz gesagt
 
-- 281 automatische Tests sind grün.
+- 282 automatische Tests sind grün.
 - Ausprobiert wurde **nur am PC im Browser mit nachgestelltem GPS**. Karte, Routen und Dienste waren echt, alle Fahrten simuliert.
 - **Nichts wurde am iPhone, im Auto oder im Verkehr getestet.**
 - Einschätzung: 3.0 ist reif für einen **vorsichtigen ersten Test am iPhone**. Um sich darauf zu verlassen, ist es zu früh.
-- Vor dem Veröffentlichen sind vier Dinge zu tun (Abschnitt 11).
+- Vor dem Veröffentlichen wurden die Punkte aus Abschnitt 11 erledigt. Der Test am iPhone fehlt noch.
 
 ## 1. Verbesserungen gegenüber 2.0
 
@@ -39,7 +39,7 @@ Stand: 22.12.2026, Branch `entwicklung-3`. **Version 3.0 ist nicht veröffentlic
 |---|---|---|
 | Deutscher Wetterdienst | Wetterwarnungen | höchstens alle 5 Minuten |
 | Länderübergreifendes Hochwasserportal | Hochwasserwarnungen | höchstens alle 10 Minuten |
-| Stadt Bochum, Stadt Herne | Baustellen mit Linie | höchstens alle 60 Minuten |
+| Stadt Herne | Baustellen mit Linie | höchstens alle 60 Minuten |
 | Stadt Dortmund | Baustellen als Punkt (nur Anzeige) | höchstens alle 60 Minuten |
 
 Unterwegs schaut die App alle 5 Minuten nach. Wegen des Zwischenspeichers kann eine **neue Sperrung erst nach bis zu rund einer Stunde** auffallen. Die Städte melden nur ganze Tage.
@@ -86,7 +86,7 @@ Zahlen aus den Kartendaten, nicht vor Ort geprüft. **Staus, Unfälle und kurzfr
 | OpenFreeMap | Karte | **genutzt** | frei |
 | Deutscher Wetterdienst | Warnungen | **genutzt** | CC BY 4.0, direkt abrufbar |
 | Hochwasserportal (LHP) | Hochwasser | **genutzt** | CC BY 4.0 |
-| Bochum Baustellen | Verkehr | **genutzt** | direkt abrufbar; **Lizenz widersprüchlich** |
+| Bochum Baustellen | Verkehr | **abgeschaltet** | direkt abrufbar, aber Lizenz widersprüchlich |
 | Dortmund Baustellen | Verkehr | **genutzt** (nur Anzeige) | DL Zero 2.0, nur Punkte |
 | Herne Baustellen | Verkehr | **genutzt** | DL Zero 2.0 |
 | Gelsenkirchen Baustellen | Verkehr | nein | Download-Link lieferte Fehler 404 |
@@ -107,7 +107,7 @@ Einzelheiten und Links: Ordner `bericht/`.
 
 ## 8. Lizenzen, Kosten, Datenschutz
 
-**Kosten: 0 €**, keine Schlüssel. Namensnennung steht in der App unter Einstellungen, „Datenschutz und Quellen“: OpenStreetMap (ODbL), OpenFreeMap/OpenMapTiles, MapLibre, BRouter (MIT), Photon, Nominatim, Open-Meteo, DWD und Hochwasserportal (CC BY 4.0), die Städte Bochum, Dortmund, Herne, Bottrop und Essen.
+**Kosten: 0 €**, keine Schlüssel. Namensnennung steht in der App unter Einstellungen, „Datenschutz und Quellen“: OpenStreetMap (ODbL), OpenFreeMap/OpenMapTiles, MapLibre, BRouter (MIT), Photon, Nominatim, Open-Meteo, DWD und Hochwasserportal (CC BY 4.0), die Städte Dortmund, Herne, Bottrop und Essen.
 
 Gespeichert wird nur auf dem Gerät. Die Dienste bekommen die IP-Adresse; dazu brouter.de die Punkte der Route (Protokoll 2 Wochen), die Suche den gerundeten Standort, der Wetterdienst den Kartenkasten um die Strecke. Die Export-Datei enthält Adressen: nicht weitergeben.
 
@@ -159,18 +159,18 @@ In der Fahrtvorbereitung sahen zwei Blitzer für entgegengesetzte Richtungen wie
 
 - **Es gilt immer das Schild an der Straße.** Was in OpenStreetMap fehlt oder falsch ist, kennt die App nicht.
 - Auf Strecken mit vielen Abbiegungen haben Abbiegeansagen Vorrang: Von der Tempowarnung kommt dann manchmal nur der Ton. Zwischen zwei Warntönen liegen mindestens 20 Sekunden, auch wenn sich das Limit ändert.
-- Gemeldete Sperrungen werden nur umfahren, wenn die Stadt eine ausreichend lange Linie meldet. Die Alleestraße in Bochum war so ein Fall: nur angezeigt.
+- Gemeldete Sperrungen werden nur umfahren, wenn die Stadt eine ausreichend lange Linie meldet. Zurzeit liefert nur Herne solche Linien.
 - Die Reichweite ist eine Schätzung.
 - Bei gesperrtem iPhone oder anderer App im Vordergrund gibt es keine Navigation. Kein CarPlay.
 - Neue Routen brauchen Internet. Der freie Routendienst ist manchmal langsam.
 - Eine Suche nach einem seltenen Namen lädt das ganze Verzeichnis (rund 6 MB).
 
-## 11. Vor dem Veröffentlichen
+## 11. Veröffentlichung und Pflege
 
 1. Essener Ankündigungen neu holen: `node werkzeug/auswahl-messstellen.mjs --termine docs/daten/messstellen-termine.json`, danach wöchentlich.
 2. Kartendaten aktuell halten: [bericht/daten.md](bericht/daten.md), danach `node werkzeug/baue-ortsnamen.mjs`.
-3. Lizenz der Bochumer Baustellendaten klären (ein Portal sagt „CC Zero“, ein anderes „closed“) oder die Quelle abschalten.
-4. **Deine ausdrückliche Freigabe.** Erst dann `entwicklung-3` in `main` übernehmen und hochladen. Das Hochladen ist bis dahin absichtlich gesperrt.
+3. Bochumer Baustellen: abgeschaltet, weil ein Portal „CC Zero“ und ein anderes „closed“ angibt. Wieder einschalten erst, wenn die Stadt die Lizenz bestätigt.
+4. Freigabe zum Veröffentlichen: erteilt am 22.12.2026.
 
 ## 12. Checkliste am iPhone
 
@@ -192,8 +192,8 @@ Erst nach dem Veröffentlichen. Nicht beim Fahren bedienen.
 
 ## 13. Empfehlungen
 
-1. Sicherungskopie des Projekts anlegen: 3.0 liegt nur auf diesem PC.
-2. Veröffentlichen erst nach Abschnitt 11, dann die Checkliste.
+1. Änderungen künftig regelmäßig auf GitHub sichern: Der Stand 3.0 liegt seit der Veröffentlichung auch dort.
+2. Jetzt die Checkliste am iPhone durchgehen.
 3. Das Holen der Essener Daten automatisieren oder die Quelle abschalten, wenn es niemand wöchentlich tut.
 4. Bei der Mobilithek den NRW-Baustellendatensatz beantragen (Essen, Recklinghausen).
 5. Fehlende Kraftfahrstraßen, Limits und Öffnungszeiten direkt in OpenStreetMap nachtragen.

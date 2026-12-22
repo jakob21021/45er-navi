@@ -1,7 +1,7 @@
 // Verkehr ohne Internet. Vorlagen: gekürzte echte Antworten vom 2026-12-22.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ladeVerkehr, alsSperren, ohneZiele, aufStrecke, RADIUS } from '../docs/verkehr.js';
+import { ladeVerkehr, alsSperren, ohneZiele, aufStrecke, RADIUS, QUELLEN } from '../docs/verkehr.js';
 
 const JETZT = Date.parse('2026-12-22T14:00:00+01:00');
 const TAG = 86400000;
@@ -41,7 +41,17 @@ function netz(antworten = {}) {
   };
   return { holer, abrufe };
 }
-const lade = (antworten, wahl = {}) => ladeVerkehr({ strecke: STRECKE, jetzt: JETZT, speicher: new Map(), holer: netz(antworten).holer, ...wahl });
+const lade = (antworten, wahl = {}) => ladeVerkehr({ strecke: STRECKE, jetzt: JETZT, speicher: new Map(), auswahl: QUELLEN, holer: netz(antworten).holer, ...wahl });
+
+test('Bochum ist abgeschaltet: wird in der App nie gefragt', async () => {
+  const { holer, abrufe } = netz({ bochum: fc(bochum()) });
+  const e = await ladeVerkehr({ strecke: STRECKE, jetzt: JETZT, speicher: new Map(), holer });
+  assert.ok(abrufe.length > 0);
+  assert.ok(!abrufe.some(u => u.includes('bochum')));
+  assert.equal(e.meldungen.length, 0);
+  assert.ok(!e.quellen.some(q => q.name === 'Stadt Bochum'));
+  assert.ok(!e.hinweise.some(h => h.includes('Bochum')));
+});
 
 test('Vollsperrung auf der Strecke wird gemeldet und zum Kreis', async () => {
   const e = await lade({ bochum: fc(bochum()) });
@@ -140,7 +150,7 @@ test('Ausfall und Unsinn einer Quelle reißen die anderen nicht mit', async () =
 
 test('Zwischenspeicher: selten abrufen, nach Ausfall alten Stand zeigen', async () => {
   const speicher = new Map(), gut = netz({ bochum: fc(bochum()) }), tot = netz({ bochum: new Error('weg') });
-  const bei = (jetzt, n) => ladeVerkehr({ strecke: STRECKE, jetzt, speicher, holer: n.holer, arten: ['sperrung'] });
+  const bei = (jetzt, n) => ladeVerkehr({ strecke: STRECKE, jetzt, speicher, auswahl: QUELLEN, holer: n.holer, arten: ['sperrung'] });
   await bei(JETZT, gut);
   await bei(JETZT + 60000, gut);
   assert.equal(gut.abrufe.length, 1);

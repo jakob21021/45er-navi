@@ -1,5 +1,7 @@
 # Verkehr und Wetter (Paket V)
 
+**Nachtrag 22.12.2026:** Die Bochumer Baustellen sind seit der Veröffentlichung von 3.0 abgeschaltet, weil sich die Angaben zur Lizenz widersprechen. Unten steht der Stand der Entwicklung.
+
 ## Kurz
 Die App kann ohne Konto, Schlüssel und Kosten abrufen: **Wetterwarnungen** (DWD), **Hochwasserwarnungen** (LHP) und **Baustellen in Bochum, Dortmund und Herne**.
 **Nicht abgedeckt:** Baustellen in Essen, Gelsenkirchen, Kreis Recklinghausen und allen anderen Orten. Staus, Unfälle und kurzfristige Polizeisperrungen auf Stadtstraßen liefert keine dieser Quellen.
