@@ -78,12 +78,17 @@ button:disabled { opacity: .45; transform: none; }
 #werkzeug { position: fixed; right: max(12px, var(--sr)); bottom: calc(var(--unten) + 14px); display: grid; gap: 10px; }
 #kompass .nord { fill: var(--rot); stroke: none; } #kompass .sued { fill: var(--leise); stroke: none; }
 #kompass svg { width: 30px; height: 30px; transform: rotate(var(--dreh, 0deg)); }
-#sperren, #zentrieren { display: none; }
+#sperren, #zentrieren, #unterwegs { display: none; }
+#verkehrsknopf { position: relative; } #verkehrszahl { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--rot); color: #fff; font: 700 .8125rem/22px var(--din); text-align: center; }
+#bereich { position: fixed; top: calc(var(--so) + 68px); left: calc(var(--links) + 8px); right: 8px; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+#bereich button, #neurechnen { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 9px; background: var(--flaeche); font-weight: 700; box-shadow: var(--schatten); transition: transform .12s ease-out; } #bereich svg { width: 20px; height: 20px; }
+body:not([data-ansicht="start"]) #bereich, [data-stufe="gross"][data-ansicht="start"] #bereich { display: none; }
+[data-ansicht="vorbereitung"] #verkehrsknopf { display: none; }
 
 /* Tafel unten */
 #tafel { position: fixed; left: 0; right: 0; bottom: 0; background: var(--flaeche); border-radius: 16px 16px 0 0; box-shadow: 0 -1px 0 #0001, 0 -8px 28px #0003; max-height: calc(100dvh - var(--so) - 70px); display: flex; flex-direction: column; will-change: transform; }
 #tafel > section { display: none; min-height: 0; }
-[data-ansicht="start"] #t-start, [data-ansicht="punkt"] #t-punkt, [data-ansicht="route"] #t-route, [data-ansicht="weite"] #t-weite { display: flex; flex-direction: column; }
+[data-ansicht="start"] #t-start, [data-ansicht="punkt"] #t-punkt, [data-ansicht="route"] #t-route, [data-ansicht="vorbereitung"] #t-vorbereitung, [data-ansicht="weite"] #t-weite { display: flex; flex-direction: column; }
 #tafel > section { padding: 14px max(16px, var(--sr)) calc(var(--su) + 14px) max(16px, var(--sl)); }
 #tafel header, .blatt header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 #griff { display: none; }
@@ -99,12 +104,20 @@ button:disabled { opacity: .45; transform: none; }
 #suche::-webkit-search-cancel-button { display: none; }
 #suchezu { min-height: 44px; font-weight: 600; }
 #offline { margin-top: 10px; padding: 10px 12px; border: 2px solid var(--text); border-radius: 6px; font-size: .9375rem; }
-#schnell { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin: 12px 0 calc(var(--su) + 14px); }
-#schnell button { min-height: 66px; border-radius: 9px; background: var(--flaeche2); display: grid; justify-items: center; align-content: center; gap: 5px; font-size: .8125rem; font-weight: 600; padding: 8px 4px; min-width: 0; transition: transform .12s ease-out; }
+/* Waagerecht schieben: Kategorien und eigene Orte, bis an den Bildschirmrand */
+#kategorien, #schnell { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 10px calc(-1 * max(16px, var(--sr))) 0 calc(-1 * max(16px, var(--sl))); padding: 2px max(16px, var(--sr)) 2px max(16px, var(--sl)); }
+#kategorien::-webkit-scrollbar, #schnell::-webkit-scrollbar { display: none; }
+#kategorien button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 11px; border-radius: 9px; border: 1.5px solid var(--linie); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: transform .12s ease-out; } #kategorien svg { width: 20px; height: 20px; }
+#kategorien [aria-pressed="true"] { background: var(--gelb); color: var(--teer); border-color: var(--teer); }
+#suchlauf { height: 3px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--linie) 35%, var(--text) 50%, var(--linie) 65%) 0 0 / 300% 100%; animation: lauf 1.4s linear infinite; } #suchlauf + #kategorien { margin-top: 10px; } #suchlauf:not([hidden]) + #kategorien { margin-top: 1px; }
+@keyframes lauf { from { background-position: 100% 0; } to { background-position: 0 0; } }
+[data-ergebnis] :is(#schnell, #wieder) { display: none; } #trefferkopf { padding: 10px 0 calc(var(--su) + 12px); color: var(--leise); } #trefferkopf b { color: var(--text); } #trefferkopf:empty { display: none; } [data-offen] #trefferkopf { padding-bottom: 4px; }
+#schnell { margin-top: 8px; margin-bottom: calc(var(--su) + 12px); }
+#schnell button { flex: 1 0 84px; min-height: 66px; border-radius: 9px; background: var(--flaeche2); display: grid; justify-items: center; align-content: center; gap: 5px; font-size: .8125rem; font-weight: 600; padding: 8px 4px; min-width: 0; transition: transform .12s ease-out; }
 #schnell span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #schnell .leer { color: var(--leise); }
 [data-offen] #schnell { margin-bottom: 6px; }
-#liste { overflow-y: auto; overscroll-behavior: contain; flex: 1; padding-bottom: calc(var(--su) + 20px); }
+#liste { overflow-y: auto; overscroll-behavior: contain; flex: 1; padding-bottom: calc(var(--su) + 20px); } [data-stufe="halb"] #liste { padding-bottom: calc(var(--y, 0px) + var(--su) + 20px); }
 #liste h3 { margin: 16px 0 2px; }
 .eintrag { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 58px; padding: 8px 0; text-align: left; border-bottom: 1px solid var(--linie); }
 .eintrag:active { transform: none; background: var(--flaeche2); }
@@ -114,6 +127,24 @@ button:disabled { opacity: .45; transform: none; }
 .zeilepaar { display: flex; align-items: center; } .zeilepaar .eintrag { flex: 1; min-width: 0; } .zeilepaar .zu { background: none; flex: none; color: var(--leise); }
 #wieder { padding: 12px 14px 14px; margin-bottom: 12px; background: var(--gelb); color: var(--teer); border-radius: 10px; box-shadow: inset 0 0 0 3px var(--gelb), inset 0 0 0 5px var(--teer); }
 #wieder b { font: 700 1.25rem/1.2 var(--din); display: block; } #wieder .reihe button { background: #fff; color: var(--teer); } #wieder .reihe button:first-child { background: var(--teer); color: #fff; }
+
+/* Treffer */
+.kachel { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--flaeche2); } .kachel svg { color: var(--text); }
+.fund { border-bottom: 1px solid var(--linie); } .fund .eintrag { border: 0; align-items: flex-start; min-height: 64px; padding: 10px 0; }
+.fund.an { background: linear-gradient(var(--gelb), var(--gelb)) 0 12px / 4px calc(100% - 24px) no-repeat; padding-left: 12px; } .fund.an .kachel { background: var(--gelb); } .fund.an .kachel svg { color: var(--teer); } .fund.an :is(b, small) { white-space: normal; overflow-wrap: anywhere; }
+.werte { display: flex !important; flex-wrap: wrap; gap: 0 10px; white-space: normal !important; margin-top: 2px; } .werte .echt { color: var(--text); font-weight: 600; } .werte .gruen { color: var(--gut); } .werte .gelb { color: var(--knapp); } .werte .rot { color: var(--schlecht); }
+.fund > ul { list-style: none; padding: 2px 0 10px; display: grid; gap: 7px; } .fund li small { display: block; } .knopfpaar { display: flex; gap: 8px; padding-bottom: 14px; } .knopfpaar .haupt { min-height: 54px; } .knopfpaar .knopf { width: 54px; height: 54px; flex: none; }
+.hinweis { margin: 12px 0; padding: 10px 12px; border: 2px solid var(--text); border-radius: 6px; font-size: .9375rem; } .fuss { padding: 8px 0 0; } .korrektur { padding-top: 12px; color: var(--leise); } .korrektur b { color: var(--text); } .auswahl .reihe { margin-top: 4px; }
+.treffer { width: 36px; height: 42px; padding-bottom: 6px; background: var(--teer); color: #fff; clip-path: polygon(0 12%, 8% 0, 92% 0, 100% 12%, 100% 74%, 92% 86%, 62% 86%, 50% 100%, 38% 86%, 8% 86%, 0 74%); } .treffer svg { width: 21px; height: 21px; } .treffer.an { width: 48px; height: 56px; padding-bottom: 8px; background: var(--gelb); color: var(--teer); z-index: 3; filter: drop-shadow(0 2px 4px #0007); } .treffer.an svg { width: 28px; height: 28px; }
+[data-licht="nacht"] .treffer:not(.an) { background: #eef1f3; color: var(--teer); }
+
+/* Verkehr */
+.meldungen, .quellen { list-style: none; padding: 0; } .meldung { display: flex; gap: 11px; padding: 12px 0; border-bottom: 1px solid var(--linie); } .meldung div { min-width: 0; overflow-wrap: anywhere; } .meldung :is(b, small) { display: block; } .meldung p { font-size: .9375rem; margin: 2px 0; }
+#verkehrsliste > p { margin-bottom: 8px; } .quellen li { padding: 7px 0; } .quellen small { display: block; } .quellen a { min-height: 28px; }
+
+/* Fahrtvorbereitung */
+[data-ansicht="vorbereitung"] #tafel { max-height: 56dvh; } #v-unter { color: var(--leise); } #v-inhalt { overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding-bottom: 8px; } #v-inhalt > .haupt { margin: 14px 0 10px; } #v-inhalt .reihe { margin-bottom: 8px; }
+.punkt { width: 20px; height: 20px; flex: none; display: inline-block; border-radius: 50%; border: 2.5px solid #1560ac; background: #fff; } .punkt.bestaetigt { background: #1560ac; } .punkt.begrenzt { background: var(--gelb); border-color: var(--teer); } h3 .punkt { vertical-align: -4px; margin-right: 8px; } .v-gruppe .eintrag { padding-left: 2px; } .v-gruppe .fund > ul { list-style: disc; padding-left: 40px; gap: 3px; font-size: .9375rem; }
 
 /* Punkt */
 #t-punkt .haupt { margin-top: 14px; } #punktort { color: var(--leise); }
@@ -144,6 +175,9 @@ button:disabled { opacity: .45; transform: none; }
 .band span { position: absolute; top: 21px; font-size: .75rem; color: var(--leise); white-space: nowrap; }
 #tafel details summary { min-height: 40px; display: flex; align-items: center; color: var(--leise); font-size: .9375rem; list-style: none; text-decoration: underline; text-underline-offset: 3px; } #tafel details summary::-webkit-details-marker { display: none; }
 #tafel details ul { font-size: .875rem; color: var(--leise); padding: 0 0 10px 18px !important; list-style: disc !important; gap: 3px !important; }
+#tafel .v-stadt summary { min-height: 52px; color: var(--text); font-size: 1rem; font-weight: 700; border-bottom: 1px solid var(--linie); text-decoration: none; justify-content: space-between; }
+#tafel .v-stadt summary::after { content: ''; width: 9px; height: 9px; margin-right: 6px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); } #tafel .v-stadt[open] summary::after { transform: rotate(-135deg); }
+#v-inhalt .eintrag small { white-space: normal; }
 #routenmeldung { padding: 8px 0; color: var(--leise); } #routenmeldung:empty { display: none; } #routenmeldung.fehler { color: var(--text); font-weight: 600; }
 #routenmeldung button { display: block; min-height: 44px; text-decoration: underline; font-weight: 600; }
 #routenknoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; } #los { grid-column: 1 / -1; min-height: 64px; font-size: 1.625rem; }
@@ -167,7 +201,7 @@ input[type="range"] { width: 100%; height: 48px; accent-color: var(--text); touc
 .schalter { appearance: none; flex: none; width: 54px; height: 32px; border-radius: 16px; background: var(--linie); position: relative; transition: background .2s; } .schalter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: transform .22s var(--weich); } .schalter:checked { background: var(--gut); } .schalter:checked::after { transform: translateX(22px); }
 #garage { display: flex; align-items: center; gap: 6px; } #garagenauto { width: 118px; height: 128px; flex: none; display: grid; place-items: center; } #garagenauto .symbol { --cm: .44px; transform: rotateX(52deg) rotateZ(-32deg); }
 #farben { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; } #farben button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 9px; } #farben i { width: 32px; height: 32px; border-radius: 7px; border: 1.5px solid var(--leise); } #farben [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--text); }
-#b-einstellungen .klein + .klein { margin-top: 8px; } #grenzen { padding-left: 18px; }
+.wahl.vier button { font-size: .9375rem; padding: 4px 2px; } .schalter:disabled { opacity: .4; } #lautprobe { min-height: 44px; border-radius: 9px; background: var(--flaeche2); font-weight: 600; } #lautwert { color: var(--leise); } #b-einstellungen .klein + .klein { margin-top: 8px; } #grenzen { padding-left: 18px; }
 #merkname { width: 100%; height: 54px; border: 0; border-radius: 9px; background: var(--flaeche2); padding: 0 14px; font-size: 1.125rem; margin: 4px 0 12px; }
 .klein-blatt h2 { margin-bottom: 6px; } .klein-blatt .haupt { margin-top: 18px; min-height: 68px; } #fragenein { width: 100%; min-height: 60px; margin-top: 10px; font-size: 1.125rem; }
 #buch table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } #buch th { text-align: right; font-weight: 400; font-size: .8125rem; color: var(--leise); } #buch td { text-align: right; padding: 10px 0 10px 8px; border-top: 1px solid var(--linie); } #buch :is(th, td):first-child { text-align: left; padding-left: 0; }
@@ -192,10 +226,20 @@ input[type="range"] { width: 100%; height: 48px; accent-color: var(--text); touc
 #tempogruppe { position: fixed; right: max(12px, var(--sr)); bottom: calc(var(--unten) + 14px); align-items: center; gap: 10px; pointer-events: none; }
 #tacho { min-width: 118px; padding: 9px 12px 8px; background: var(--teer); color: #fff; border-radius: 13px; display: grid; justify-items: center; box-shadow: var(--schatten); } [data-licht="nacht"] #tacho { box-shadow: 0 0 0 1.500px #454d54, var(--schatten); }
 #tempo { font: 700 4.250rem/.92 var(--din); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } #tempoeinheit { font-size: .9375rem; font-weight: 600; }
-#tacho.schnell { background: var(--rot); }
-#limit { width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 9px solid var(--rot); color: #1d1f21; display: grid; place-items: center; font: 700 1.875rem/1 var(--din); letter-spacing: -.04em; box-shadow: 0 0 0 1.500px #fff, var(--schatten); } #limit.drei { font-size: 1.4375rem; }
+/* Zustand: Farbe, dazu Wort und Rand, damit er auch ohne Farbe zu erkennen ist */
+#tacho { border: 4px solid transparent; } #tacho[data-stufe="nah"] { border-color: #ff9a1f; } #tacho[data-stufe="nah"] :is(b, span) { color: #ffb04d; } #tacho[data-stufe="drueber"] { background: var(--rot); border: 4px double #fff; }
+.zeichen { --g: 74px; width: var(--g); height: var(--g); display: grid; place-items: center; background: #fff; color: #1d1f21; font: 700 calc(var(--g) * .42)/1 var(--din); letter-spacing: -.04em; border-radius: 50%; box-shadow: 0 0 0 1.500px #fff, var(--schatten); }
+.zeichen.schild { border: calc(var(--g) * .12) solid var(--rot); } .zeichen.drei { font-size: calc(var(--g) * .32); }
+.zeichen.zone { border-radius: calc(var(--g) * .08); align-content: center; gap: calc(var(--g) * .05); border: 1.500px solid #1d1f21; } .zeichen.zone b { width: calc(var(--g) * .62); height: calc(var(--g) * .62); border-radius: 50%; border: calc(var(--g) * .085) solid var(--rot); display: grid; place-items: center; font-size: calc(var(--g) * .28); } .zeichen.zone small { color: inherit; font: 700 calc(var(--g) * .19)/1 var(--din); letter-spacing: .04em; }
+.zeichen.spielstrasse { background: #1560ac; color: #fff; border-radius: calc(var(--g) * .08); } .zeichen.spielstrasse svg { width: 78%; height: 78%; stroke-width: 1.8; }
+.zeichen.unbekannt { background: var(--flaeche); color: var(--leise); border: calc(var(--g) * .05) dashed var(--leise); box-shadow: var(--schatten); }
+#voraus { display: grid; justify-items: center; gap: 4px; } #voraus .zeichen { --g: 46px; } #voraus span { padding: 2px 6px; border-radius: 4px; background: var(--teer); color: #fff; font: 700 .875rem/1.2 var(--din); }
 [data-ansicht="fahrt"] #werkzeug { right: auto; left: max(12px, var(--sl)); } [data-ansicht="fahrt"] #werkzeug .knopf { width: 60px; height: 60px; border-radius: 11px; } [data-ansicht="fahrt"] #werkzeug svg { width: 30px; height: 30px; }
-[data-ansicht="fahrt"] #sperren { display: grid; }
+[data-ansicht="fahrt"] :is(#sperren, #unterwegs) { display: grid; } [data-ansicht="fahrt"] #verkehrsknopf { display: none; }
+#neurechnen { min-height: 60px; font-size: 1.125rem; }
+.fahrtblatt { max-height: 62dvh; } .fahrtblatt::backdrop { background: #0003; } #u-kategorien { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #u-kategorien button { min-height: 74px; border-radius: 9px; background: var(--flaeche2); display: grid; justify-items: center; align-content: center; gap: 5px; font-size: .8125rem; font-weight: 600; padding: 6px 2px; overflow: hidden; } #u-kategorien svg { width: 28px; height: 28px; }
+#u-form { display: flex; gap: 8px; margin: 10px 0; } #u-form input { flex: 1; min-width: 0; height: 52px; border: 0; border-radius: 9px; background: var(--flaeche2); padding: 0 14px; font-size: 1.0625rem; appearance: none; } #u-form button { min-width: 92px; border-radius: 9px; background: var(--flaeche2); font-weight: 700; } #u-lage { color: var(--leise); }
+.stopp { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linie); } .stopp > div { flex: 1; min-width: 0; overflow-wrap: anywhere; } .stopp :is(b, small, strong) { display: block; } .stopp strong { font: 700 1.25rem/1.25 var(--din); } .stopp p { font-size: .9375rem; } .stopp .haupt { width: 112px; flex: none; min-height: 64px; font-size: 1.125rem; }
 [data-ansicht="fahrt"]:not([data-folgt]) #zentrieren { display: flex; } #zentrieren { position: fixed; bottom: calc(var(--unten) + 118px); right: max(12px, var(--sr)); align-items: center; gap: 9px; min-height: 60px; padding: 0 18px; border-radius: 11px; background: var(--flaeche); font-weight: 700; box-shadow: var(--schatten); }
 #fahrleiste { position: fixed; left: 0; right: 0; bottom: 0; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px max(14px, var(--sr)) calc(var(--su) + 10px) max(14px, var(--sl)); background: var(--flaeche); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px #0003; }
 #fahrleiste dl { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; } #fahrleiste dd { margin: 0; font: 700 1.625rem/1.1 var(--din); white-space: nowrap; letter-spacing: -.01em; } #fahrleiste dt { font-size: .875rem; color: var(--leise); } #fahrleiste dl div { display: flex; flex-direction: column; }
@@ -206,7 +250,8 @@ input[type="range"] { width: 100%; height: 48px; accent-color: var(--text); touc
 /* ---------- Querformat und breite Fenster: Tafel links, Karte rechts ---------- */
 @media (orientation: landscape) and (max-height: 560px), (min-width: 760px) {
   #tafel, [data-ansicht] #tafel { left: 0; right: auto; top: 0; bottom: 0; width: calc(372px + var(--sl)); height: auto; max-height: none; transform: none; border-radius: 0; overflow-y: auto; }
-  #tafel > section { padding-top: max(14px, var(--so)); padding-right: 16px; } [data-ansicht="start"] #griff { display: none; } #schnell { margin-bottom: 6px; } #t-start { flex: none; } #liste { overflow: visible; }
+  #tafel > section { padding-top: max(14px, var(--so)); padding-right: 16px; } [data-ansicht="start"] #griff { display: none; } #schnell { margin-bottom: 6px; } #t-start { flex: none; } #liste, [data-stufe] #liste { overflow: visible; padding-bottom: calc(var(--su) + 20px); } #trefferkopf { padding-bottom: 4px; } #startkopf { position: sticky; top: 0; z-index: 1; background: var(--flaeche); padding-bottom: 6px; }
+  #v-inhalt { overflow: visible; } [data-stufe="gross"][data-ansicht="start"] #bereich { display: grid; } .fahrtblatt { max-height: 100dvh; }
   #routen { overflow: visible; } #routenknoepfe { position: sticky; bottom: calc(-1 * var(--su) - 14px); background: var(--flaeche); padding-bottom: calc(var(--su) + 10px); }
   #los { min-height: 52px; font-size: 1.375rem; } #probe, #haltplus { min-height: 44px; padding: 4px 8px; font-size: .9375rem; }
   .blatt { left: 0; right: auto; width: min(440px, 100vw); max-height: 100dvh; height: 100dvh; border-radius: 0; } .klein-blatt { height: auto; border-radius: 0 16px 0 0; }

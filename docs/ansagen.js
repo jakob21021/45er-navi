@@ -79,7 +79,8 @@ export class Ansager {
     this.gesagt = new Set();
   }
 
-  pruefe(meter, kmh) {
+  // Welche Stufe ist an dieser Stelle dran? { i, stufe, ... } oder null
+  stufeBei(meter, kmh) {
     const v = Math.max(3, (Number.isFinite(kmh) ? kmh : 30) / 3.6); // ohne Tempo: Annahme 30 km/h
     // Erst wenn eine Abbiegung hinter uns liegt, kommt die nächste dran
     const i = this.hinweise.findIndex(h => h.meter >= meter - 5);
@@ -93,7 +94,23 @@ export class Ansager {
     const stufe = m <= nah ? 'nah'
       : m <= vor && m > nah + v * 3 ? 'vor'
       : m <= fern && m > vor + v * 10 ? 'fern' : null;
-    if (!stufe || this.gesagt.has(i + stufe)) return null;
+    return { i, stufe, m, v, nah };
+  }
+
+  // Kommt in den nächsten Sekunden eine Abbiegeansage, oder sind wir gerade vor der Abbiegung? Dann warten andere Sätze.
+  bald(meter, kmh, sekunden = 4) {
+    for (let s = 0; s <= sekunden; s++) {
+      const x = this.stufeBei(meter + Math.max(0, Number.isFinite(kmh) ? kmh : 30) / 3.6 * s, kmh);
+      if (!x) return false;
+      if (x.m <= x.nah || (x.stufe && !this.gesagt.has(x.i + x.stufe))) return true;
+    }
+    return false;
+  }
+
+  pruefe(meter, kmh) {
+    const x = this.stufeBei(meter, kmh);
+    if (!x?.stufe || this.gesagt.has(x.i + x.stufe)) return null;
+    const { i, stufe, m, v } = x, h = this.hinweise[i];
     this.merke(i, stufe);
     if (this.plan.nurEine) this.merke(i, 'nah');
 
@@ -152,11 +169,11 @@ export function baueSprecher({ synth = globalThis.speechSynthesis, Aeusserung = 
     synth.cancel(); synth.resume(); // alte Sätze sind überholt
   });
   return {
-    sprich(text) {
+    sprich(text, laut = 1) {
       if (leise || !geht() || !text) return false;
       if (synth.speaking || synth.pending) synth.cancel(); // die neueste Ansage gilt
       synth.resume();
-      sage(text.replace(/\s*\/\s*/g, ', '), 1);
+      sage(text.replace(/\s*\/\s*/g, ', '), Math.min(1, Math.max(0, laut)));
       return true;
     },
     stumm(an) { leise = !!an; if (leise) synth?.cancel(); },
@@ -171,6 +188,6 @@ export function baueSprecher({ synth = globalThis.speechSynthesis, Aeusserung = 
 
 let standard;
 const sprecher = () => (standard ??= baueSprecher());
-export const sprich = text => sprecher().sprich(text);
+export const sprich = (text, laut) => sprecher().sprich(text, laut);
 export const stumm = an => sprecher().stumm(an);
 export const entsperren = () => sprecher().entsperren();

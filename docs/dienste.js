@@ -87,8 +87,10 @@ export async function berechne(start, ziel, vmax, wahl = {}) {
   const { art = 'schnell', zwischen = [], gesperrt = [], signal } = wahl;
   if (!(art in ARTEN)) throw new RoutenFehler('dienst', 'Diese Routenart gibt es nicht: ' + art);
   // BRouter lässt eine Sperre stillschweigend weg, wenn ein Wegpunkt darin liegt. Deshalb vorher selbst nachsehen.
-  if (gesperrt.some(g => imKreis(ziel, g))) throw new RoutenFehler('gesperrt', 'Dein Ziel liegt in einer Stelle, die du gesperrt hast.');
-  if (zwischen.some(p => gesperrt.some(g => imKreis(p, g)))) throw new RoutenFehler('gesperrt', 'Ein Zwischenziel liegt in einer Stelle, die du gesperrt hast.');
+  const amZiel = gesperrt.find(g => imKreis(ziel, g)); // Kreise mit quelle kommen aus Verkehrsmeldungen, die anderen vom Nutzer
+  if (amZiel) throw new RoutenFehler('gesperrt', amZiel.quelle ? 'Dein Ziel liegt an einer gemeldeten Vollsperrung.' : 'Dein Ziel liegt in einer Stelle, die du gesperrt hast.');
+  const amHalt = gesperrt.find(g => zwischen.some(p => imKreis(p, g)));
+  if (amHalt) throw new RoutenFehler('gesperrt', amHalt.quelle ? 'Ein Zwischenziel liegt an einer gemeldeten Vollsperrung.' : 'Ein Zwischenziel liegt in einer Stelle, die du gesperrt hast.');
   const eigene = gesperrt.filter(g => !imKreis(start, g)); // aus einer gesperrten Stelle herausfahren muss gehen
   const gefunden = []; // verbotene Stellen, um die herum neu gerechnet wird
 
@@ -112,7 +114,9 @@ export async function berechne(start, ziel, vmax, wahl = {}) {
     const verletzt = eigene.filter(g => projiziere(s, g.punkt).abstand < g.radius * .8);
     if (s.pruefung.stufe !== 'abgelehnt' && !verletzt.length) {
       s.art = art;
-      if (eigene.length < gesperrt.length) s.besonderheiten.push('Du startest in einer Stelle, die du gesperrt hast');
+      const amStart = gesperrt.filter(g => !eigene.includes(g));
+      if (amStart.some(g => !g.quelle)) s.besonderheiten.push('Du startest in einer Stelle, die du gesperrt hast');
+      if (amStart.some(g => g.quelle)) s.besonderheiten.push('Du startest an einer gemeldeten Vollsperrung');
       if (gefunden.length) s.besonderheiten.push('Umfährt eine verbotene Stelle');
       for (const [ort, wo, name] of [[start, 0, 'Der Start'], [ziel, s.laenge, 'Das Ziel']]) {
         const weg = abstand(ort, punktBei(s, wo));

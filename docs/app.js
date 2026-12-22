@@ -1,5 +1,5 @@
 // Oberfläche der 45er Navi: verbindet Karte, Routen, GPS, Ansagen, Reichweite und Speicher.
-import { suche, berechne, ordne, KONTAKT } from './dienste.js';
+import { berechne, ordne, KONTAKT } from './dienste.js';
 import { abstand, nachpruefen, sperreAufRest } from './strecke.js';
 import { GRENZEN } from './pruefung.js';
 import { sprich, stumm, entsperren } from './ansagen.js';
@@ -10,10 +10,18 @@ import { Karte } from './karte.js';
 import { FARBEN, maleSymbol } from './fahrzeugsymbol.js';
 import { Fahrt, Probefahrer, vorschau, stelleVoraus, mussWenden, sperreVoraus, findeStrassenname, hinterManoever, kameraZoom, istNacht, standNachUmweg, alsKm, alsWeg, alsDauer, alsUhr, alsSpanne } from './fahrt.js';
 import { $, baue, bild, oeffne, schliesse, richteBlaetterEin, ziehbar, feder, auswahl, zaehler, pfeil } from './oberflaeche.js';
+import { GRUND, leseEinstellungen as leseE, assistentWahl, suchmitte, sortiere, Sprechplan, umfahre, sperrTexte, meldungVoraus, rechneMitKreisen, neueSperrungen } from './ablauf.js';
+import { Fahrtsperre } from './fahrtsperre.js';
+import { Tempoassistent, entsperreTon, spieleWarnton } from './tempo.js';
+import { aufStrecke } from './verkehr.js';
+import { ergaenzeStrassen, zeigeTempo } from './tempoansicht.js';
+import { baueSuchansicht } from './suchansicht.js';
+import { baueVerkehrsansicht } from './verkehrsansicht.js';
+import { baueUnterwegs } from './unterwegs.js';
 
 const AUTO = FAHRZEUGE[0];
-const GRUND = { haeufigkeit: 'normal', reichweiteVoll: AUTO.reichweiteVoll, reserveKm: 10, heizung: false, temperaturAuto: true, temperatur: null, symbol: 'auto', farbe: 'grau', licht: 'auto', ausrichtung: 'fahrt', tempowarnung: false };
-const leseEinstellungen = () => ({ ...GRUND, ...speicher.lies('einstellungen', {}) });
+const leseEinstellungen = () => leseE(speicher.lies('einstellungen', {}), { ...GRUND, reichweiteVoll: AUTO.reichweiteVoll });
+const sperre = new Fahrtsperre(); // Messstellen nur vor der Fahrt; sieht jede GPS-Messung
 let e = leseEinstellungen();
 const merkeE = neu => { Object.assign(e, neu); speicher.setze('einstellungen', e); };
 
@@ -23,6 +31,7 @@ const z = { // Zustand der App
   start: null, ziel: null, zwischen: [],        // start null = mein Standort
   routen: [], wahl: 0, auftrag: 0, stopp: null, selbst: false,
   punkt: null, fahrt: null, wetter: null, ende: null,
+  bezug: null, bewegt: false,                   // von Hand gewählte Suchmitte; Karte mit dem Finger verschoben
   vmax: speicher.lies('vmax', AUTO.vmax), ton: speicher.lies('ton', true), faktor: speicher.lies('faktor', 1),
 };
 const offline = () => navigator.onLine === false;
@@ -32,7 +41,9 @@ const mitteAlt = speicher.lies('ausschnitt', null);
 const nachtJetzt = () => e.licht === 'nacht' || (e.licht === 'auto' && (matchMedia('(prefers-color-scheme: dark)').matches || istNacht(z.ort ?? mitteAlt?.punkt ?? [7.45, 51.51])));
 const karte = new Karte($('karte'), {
   nacht: nachtJetzt(), ausrichtung: e.ausrichtung, ...(mitteAlt?.punkt ? { mitte: mitteAlt.punkt, zoom: 13 } : {}),
-  beiTipp: p => { if (!z.fahrt && ['start', 'punkt'].includes(ansicht()) && !tafel.offen) zeigePunkt(p); },
+  beiTipp: p => { if (z.fahrt || !['start', 'punkt'].includes(ansicht()) || tafel.stufe === 'gross') return; if (suchansicht.modus === 'ergebnis') tafel.klein(); else zeigePunkt(p); },
+  beiVerschoben: () => { if (z.fahrt) return; z.bewegt = true; suchansicht.karteVerschoben(); verkehr.feldNeu(); },
+  beiMeldung: m => { if (!z.fahrt && m) verkehr.zeigeListe(m); },
   beiZiehen: () => { document.body.toggleAttribute('data-folgt', karte.folgt); },
   beiRoute: nr => { if (ansicht() === 'route') waehleRoute(nr); },
   beiSperre: s => { if (!z.fahrt) frage('Sperre aufheben?', s.notiz || 'Diese Stelle hast du gesperrt. Routen fahren darum herum.', 'Sperre aufheben', () => { speicher.sperren.entferne(s.id); zeigeSperren(); if (z.ziel) plane(); }); },
@@ -40,7 +51,7 @@ const karte = new Karte($('karte'), {
   beiDrehung: g => $('kompass').style.setProperty('--dreh', `${-g}deg`),
 });
 karte.symbol({ art: e.symbol, farbe: e.farbe });
-if (location.hostname === 'localhost') window.navi = { karte, z }; // nur zum Prüfen am PC
+if (location.hostname === 'localhost') window.navi = { karte, z, ortung: () => ortung, sperre }; // nur zum Prüfen am PC
 
 function setzeLicht() {
   const nacht = nachtJetzt(); document.documentElement.dataset.licht = nacht ? 'nacht' : 'tag';
@@ -52,7 +63,8 @@ setInterval(setzeLicht, 60000);
 
 // ---------- Ansichten und Platz auf der Karte ----------
 const ansicht = () => document.body.dataset.ansicht;
-function wechsle(a) { document.body.dataset.ansicht = a; if (a !== 'start') tafel.klein(true); miss(); }
+let vorbereitung = null;
+function wechsle(a) { document.body.dataset.ansicht = a; if (a !== 'start') tafel.klein(true); if (a !== 'vorbereitung') vorbereitung?.zu(); miss(); }
 const quer = matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 760px)');
 
 function miss() { // wie viel Karte die Tafeln frei lassen
@@ -65,22 +77,28 @@ function miss() { // wie viel Karte die Tafeln frei lassen
   karte.setzeRand({ oben, unten, links, rechts: 0 });
 }
 const waechter = new ResizeObserver(() => miss()); for (const id of ['tafel', 'schild', 'fahrleiste', 'startkopf']) waechter.observe($(id));
-addEventListener('resize', () => { tafel.klein(true); miss(); });
+addEventListener('resize', () => { tafel.anpassen(true); miss(); });
 
-// Tafel im Start: zwei Höhen, am Griff ziehbar
+// Tafel im Start: klein, halb (nur mit Treffern) und gross, am Griff ziehbar
 const tafel = (() => {
   const voll = () => $('tafel').offsetHeight, kopf = () => $('startkopf').offsetHeight + 22;
   const f = feder(y => document.documentElement.style.setProperty('--y', y + 'px'));
   const t = {
-    offen: false,
-    hoehe: () => kopf(),
-    klein(sofort) { t.offen = false; delete document.body.dataset.offen; const y = voll() - kopf(); sofort ? f.springe(y) : f.zu(y); $('liste').scrollTop = 0; miss(); },
-    gross(v) { t.offen = true; document.body.dataset.offen = ''; f.zu(0, v); },
-    anpassen() { if (ansicht() === 'start' && !t.offen) f.springe(voll() - kopf()); },
+    stufe: 'klein',
+    weg: s => (s === 'gross' ? 0 : s === 'halb' ? Math.max(0, voll() - Math.max(kopf() + 150, innerHeight * .5)) : voll() - kopf()),
+    hoehe: () => (t.stufe === 'gross' ? kopf() : voll() - t.weg(t.stufe)), // ganz offen zählt die Karte nicht
+    setze(s, v, sofort) { t.stufe = s; document.body.toggleAttribute('data-offen', s !== 'klein'); document.body.dataset.stufe = s; if (sofort) f.springe(t.weg(s)); else f.zu(t.weg(s), v); miss(); },
+    klein(sofort) { $('liste').scrollTop = 0; t.setze('klein', 0, sofort); },
+    halb(v) { t.setze('halb', v); },
+    gross(v) { t.setze('gross', v); },
+    anpassen(immer) { if (ansicht() === 'start' && (immer || t.stufe !== 'gross')) f.springe(t.weg(t.stufe)); },
   };
   ziehbar($('griff'), { start: () => { f.halt(); return f.wert; }, zieh: y => f.springe(y < 0 ? y * .3 : y),
-    ende: (y, v) => (y + v * .18 < (voll() - kopf()) / 2 ? t.gross(v) : (schliesseSuche(), t.klein(), f.zu(voll() - kopf(), v))) });
-  $('griff').firstElementChild.onclick = () => { if (t.offen) { schliesseSuche(); t.klein(); } else t.gross(); };
+    ende: (y, v) => { // die nächste Höhe in Wurfrichtung
+      const da = suchansicht.modus === 'ergebnis', hin = y + v * .18, s = ['gross', ...(da ? ['halb'] : []), 'klein'].reduce((a, b) => (Math.abs(t.weg(b) - hin) < Math.abs(t.weg(a) - hin) ? b : a));
+      if (s === 'klein' && !da) schliesseSuche(); t.setze(s, v);
+    } });
+  $('griff').firstElementChild.onclick = () => { const da = suchansicht.modus === 'ergebnis'; if (t.stufe === 'klein') da ? t.halb() : t.gross(); else if (da) t.stufe === 'halb' ? t.gross() : t.halb(); else { schliesseSuche(); t.klein(); } };
   new ResizeObserver(() => t.anpassen()).observe($('startkopf'));
   return t;
 })();
@@ -101,7 +119,8 @@ function frage(titel, text, ja, tun, nein = 'Abbrechen') {
 // iPhone und Desktop liefern den Zeitstempel in ms; liegt er weit daneben, gilt unsere Uhr
 const messung = p => ({ punkt: [p.coords.longitude, p.coords.latitude], genau: p.coords.accuracy, tempo: p.coords.speed, kurs: p.coords.heading, zeit: Math.abs(p.timestamp - Date.now()) < 60000 ? p.timestamp : Date.now() });
 const ortung = {
-  nr: null, fehler: null, warten: [],
+  nr: null, fehler: null, warten: [], immer: false,
+  dauer(an) { this.immer = an; if (an) this.an(); else if (!z.fahrt && z.genau < 30) this.aus(); }, // Fahrtvorbereitung: Abfahrt bemerken
   an() {
     if (this.nr != null) return;
     if (!navigator.geolocation) { this.fehler = 'fehlt'; return; }
@@ -109,18 +128,19 @@ const ortung = {
   },
   aus() { if (this.nr != null) navigator.geolocation.clearWatch(this.nr); this.nr = null; },
   neu(m) {
-    this.fehler = null; z.ort = m.punkt; z.genau = m.genau; z.ortZeit = Date.now();
+    sperre.neu(m); this.fehler = null; z.ort = m.punkt; z.genau = m.genau; z.ortZeit = Date.now();
     for (const w of this.warten.splice(0)) w.ok(m.punkt);
     if (z.fahrt) { if (!z.fahrt.probe) neueMessung(m); return; }
     karte.zeigeOrt(m.punkt, m.genau, m.tempo > 2 && m.kurs >= 0 ? m.kurs : null);
-    if (!this.gezeigt) { this.gezeigt = true; speicher.setze('ausschnitt', { punkt: m.punkt }); setzeLicht(); if (ansicht() === 'start') karte.fliege({ center: m.punkt, zoom: 14.5 }); }
-    if (m.genau < 30) this.aus(); // Im Stand reicht eine gute Messung, das schont den Akku
+    if (!this.gezeigt) { this.gezeigt = true; setzeLicht(); if (ansicht() === 'start' && !z.bewegt && suchansicht.modus === 'leer') { karte.fliege({ center: m.punkt, zoom: 14.5 }); verkehr.feldNeu(); } if (suchansicht.modus === 'leer' && ansicht() === 'start') suchansicht.zeige(); }
+    speicher.setze('ausschnitt', { punkt: m.punkt, zeit: z.ortZeit });
+    if (m.genau < 30 && !this.immer) this.aus(); // Im Stand reicht eine gute Messung, das schont den Akku
   },
   nein(f) {
     this.fehler = f.code === 1 ? 'verboten' : 'kein-signal';
     if (f.code === 1) this.aus();
     for (const w of this.warten.splice(0)) w.nein(new Error(this.text()));
-    if (z.fahrt) zeigeFahrt();
+    if (z.fahrt) zeigeFahrt(); else if (ansicht() === 'start' && suchansicht.modus === 'leer') suchansicht.zeige();
   },
   text() { return this.fehler === 'verboten' ? 'Dein Standort ist gesperrt. Erlaube ihn in den iPhone-Einstellungen unter Datenschutz, Ortungsdienste. Oder wähle einen Start.' : 'Dein Standort ist gerade nicht zu finden. Versuch es draußen oder wähle einen Start.'; },
   hole() { // aktueller Ort, höchstens 30 s alt
@@ -132,70 +152,42 @@ const ortung = {
     });
   },
 };
-$('mitte').onclick = async () => { try { karte.fliege({ center: await ortung.hole(), zoom: 15.5 }); } catch (f) { melde(f.message); } };
+$('mitte').onclick = async () => { try { const p = await ortung.hole(); z.bewegt = false; $('zumstandort').hidden = true; karte.fliege({ center: p, zoom: 15.5 }); verkehr.feldNeu(); } catch (f) { melde(f.message); } };
 $('kompass').onclick = () => {
   if (!z.fahrt) return karte.nordenOben();
   const neu = karte.ausrichtung === 'fahrt' ? 'norden' : 'fahrt'; merkeE({ ausrichtung: neu }); karte.ausrichtung = neu; karte.folge();
 };
 
 // ---------- Start: Suche, Schnellziele, Liste ----------
-const ZWECK = { ziel: 'Wohin?', start: 'Von wo?', zwischen: 'Wo anhalten?', zuhause: 'Wo ist Zuhause?', schule: 'Wo ist die Schule?' };
-let suchUhr, suchStopp;
-function beginneSuche(zweck) {
-  z.zweck = zweck; $('suche').placeholder = ZWECK[zweck]; $('suche').value = '';
-  wechsle('start'); $('suchezu').hidden = false; tafel.gross(); $('suche').focus({ preventScroll: true }); zeigeListe();
-}
-function schliesseSuche() {
-  clearTimeout(suchUhr); suchStopp?.abort(); $('suche').value = ''; $('suche').blur(); $('suchezu').hidden = true;
-  const vorher = z.zweck; z.zweck = 'ziel'; $('suche').placeholder = ZWECK.ziel; zeigeStart();
-  if ((vorher === 'start' || vorher === 'zwischen') && z.ziel) wechsle('route');
-}
-$('suche').addEventListener('focus', () => { $('suchezu').hidden = false; tafel.gross(); zeigeListe(); });
-$('suchezu').onclick = () => { schliesseSuche(); if (ansicht() === 'start') tafel.klein(); };
-$('suche').addEventListener('input', () => {
-  clearTimeout(suchUhr); suchStopp?.abort(); const t = $('suche').value.trim();
-  zeigeListe(t); if (t.length >= 3 && !offline()) suchUhr = setTimeout(() => sucheOrte(t), 350);
+const reichweiteM = () => { const s = speicher.akku.stand(), km = s && jetztReichweite(s); return km == null ? null : km * 1000; };
+const suchansicht = baueSuchansicht({
+  z, karte, tafel, speicher, nimm: ziel => nimm(ziel), melde, offline, ortung, ansicht, wechsle, reichweiteM, zeigeStart: () => zeigeStart(),
+  standortErlaubt: () => e.sucheStandort, sperren: () => speicher.sperren.liste(),
+  merke: ziel => { z.punkt = ziel; fragMerken(); },
+  suchmitte: () => suchmitte({ manuell: z.bezug, ort: z.ort, ortZeit: z.ortZeit, zuletzt: speicher.lies('ausschnitt', null), kartenmitte: karte.feld().mitte, karteBewegt: z.bewegt, standortErlaubt: e.sucheStandort }),
 });
-$('suchform').addEventListener('submit', k => { k.preventDefault(); $('liste').querySelector('.eintrag')?.click(); });
-async function sucheOrte(text) {
-  const stopp = suchStopp = new AbortController();
-  try { const liste = await suche(text, z.start?.punkt ?? z.ort, stopp.signal); if (!stopp.signal.aborted) zeigeListe(text, liste); }
-  catch { if (!stopp.signal.aborted) zeigeListe(text, [], 'Die Adresssuche antwortet gerade nicht. Versuch es gleich noch einmal.'); }
-}
-const alsZiel = t => ({ name: t.stadt && !t.name.includes(t.stadt) ? `${t.name}, ${t.stadt}` : t.name, ort: t.ort, punkt: t.punkt });
-const eintrag = (symbol, ziel, tun = () => nimm(ziel)) => baue('button.eintrag', { onclick: tun }, bild(symbol), baue('span', {}, baue('b', {}, ziel.name), ziel.ort && baue('small', {}, ziel.ort)));
+const beginneSuche = suchansicht.beginne, schliesseSuche = suchansicht.schliesse;
+$('suche').addEventListener('focus', () => { if (e.sucheStandort && Date.now() - z.ortZeit > 30000 && ortung.fehler !== 'verboten') ortung.an(); });
 
-function zeigeListe(text = $('suche').value.trim(), treffer = null, hinweis = '') {
-  const { ziele } = speicher, l = [], klein = text.toLowerCase();
-  const passt = x => !klein || `${x.name} ${x.ort ?? ''}`.toLowerCase().includes(klein);
-  const gruppe = (titel, symbol, liste, weg) => {
-    const da = liste.filter(passt); if (!da.length) return;
-    l.push(baue('h3', {}, titel), ...da.map(x => weg ? baue('div.zeilepaar', {}, eintrag(symbol, x), baue('button.knopf.zu', { onclick: () => { weg(x); zeigeListe(); }, 'aria-label': `${x.name} entfernen` }, bild('zu'))) : eintrag(symbol, x)));
-  };
-  if (z.zweck === 'start') l.push(eintrag('mitte', { name: 'Mein Standort' }, () => nimm(null)));
-  if (treffer) l.push(baue('h3', {}, treffer.length ? 'Gefunden' : hinweis || 'Nichts gefunden. Versuch es mit Straße und Ort.'), ...treffer.map(t => eintrag('ort', { name: t.name, ort: t.ort }, () => nimm(alsZiel(t)))));
-  else if (klein.length >= 3) l.push(baue('h3', {}, offline() ? 'Offline: nur gemerkte Ziele' : 'Wird gesucht …'));
-  if (klein) gruppe('Zuhause und Schule', 'haus', [ziele.zuhause(), ziele.schule()].filter(Boolean));
-  gruppe('Favoriten', 'stern', ziele.favoriten(), x => ziele.entferneFavorit(x.punkt));
-  gruppe('Letzte Ziele', 'uhr', ziele.letzte(), x => ziele.vergiss(x.punkt));
-  if (!l.length) l.push(baue('p.klein', { style: 'padding:18px 0' }, 'Hier stehen später deine letzten Ziele. Du kannst auch auf die Karte tippen, um ein Ziel zu wählen.'));
-  $('liste').replaceChildren(...l);
-}
 function nimm(ziel) {
   const zweck = z.zweck;
   if (zweck === 'zuhause') { speicher.ziele.setzeZuhause({ ...ziel, name: 'Zuhause', ort: ziel.name }); schliesseSuche(); tafel.klein(); return melde('Zuhause ist gemerkt.'); }
   if (zweck === 'schule') { speicher.ziele.setzeSchule({ ...ziel, name: 'Schule', ort: ziel.name }); schliesseSuche(); tafel.klein(); return melde('Die Schule ist gemerkt.'); }
+  if (zweck === 'training') { speicher.ziele.setzeTraining({ ...ziel, name: 'Training', ort: ziel.name }); schliesseSuche(); tafel.klein(); return melde('Das Training ist gemerkt.'); }
+  if (zweck === 'bezug') { z.bezug = ziel; schliesseSuche(); tafel.klein(); karte.fliege({ center: ziel.punkt, zoom: 13 }); return melde(`Gesucht wird jetzt um ${ziel.name}.`); }
   if (zweck === 'start') z.start = ziel; else if (zweck === 'zwischen') z.zwischen.push(ziel); else { z.ziel = ziel; z.zwischen = []; z.start = null; }
   schliesseSuche(); plane();
 }
 function zeigeStart() {
-  const { ziele } = speicher, zu = ziele.zuhause(), sch = ziele.schule(), park = speicher.parkplatz.lies(), rueck = speicher.lies('rueckziel', null);
+  const { ziele } = speicher, zu = ziele.zuhause(), sch = ziele.schule(), tr = ziele.training(), park = speicher.parkplatz.lies(), rueck = speicher.lies('rueckziel', null);
   const k = (symbol, text, tun, leer) => baue('button' + (leer ? '.leer' : ''), { onclick: tun }, bild(symbol), baue('span', {}, text));
   const l = [k('haus', zu ? 'Zuhause' : 'Zuhause …', () => (zu ? nimm(zu) : beginneSuche('zuhause')), !zu), k('schule', sch ? 'Schule' : 'Schule …', () => (sch ? nimm(sch) : beginneSuche('schule')), !sch)];
+  if (tr) l.push(k('training', 'Training', () => nimm(tr)));
   if (rueck && Date.now() - rueck.zeit < 24 * 3600e3) l.push(k('zurueck', 'Rückfahrt', () => nimm(rueck)));
   l.push(k('ort', park ? 'Mein Auto' : 'Parkplatz', () => (park ? zeigeParken() : parkeHier()), !park));
-  for (const f of ziele.favoriten().slice(-(5 - l.length)).reverse()) l.push(k('stern', f.name, () => nimm(f)));
-  $('schnell').replaceChildren(...l); zeigeListe();
+  l.push(k('kamera', 'Vorbereitung', oeffneVorbereitung));
+  for (const f of ziele.favoriten().slice(-8).reverse()) l.push(k('stern', f.name, () => nimm(f)));
+  $('schnell').replaceChildren(...l); suchansicht.zeige();
   $('offline').hidden = !offline(); zeigeAkkuknopf(); karte.zeigeParkplatz(park?.punkt);
 }
 
@@ -210,8 +202,10 @@ function zeigePunkt(p) {
 }
 $('punkt-hin').onclick = () => { z.zweck = 'ziel'; nimm(z.punkt); };
 $('punkt-sperre').onclick = () => { speicher.sperren.neu({ punkt: z.punkt.punkt, radius: 30, notiz: z.punkt.name }); zeigeSperren(); zurueckZumStart(); melde('Gesperrt. Routen fahren jetzt darum herum.'); };
-$('punkt-stern').onclick = () => { $('merkname').value = z.punkt.name === 'Punkt auf der Karte' ? '' : z.punkt.name; $('merkname').placeholder = 'Name, zum Beispiel Sporthalle'; oeffne('b-merken'); };
-const merkePunkt = tun => () => { tun($('merkname').value.trim() || z.punkt.name); schliesse('b-merken'); zurueckZumStart(); melde('Ort gemerkt.'); };
+$('punkt-stern').onclick = fragMerken;
+function fragMerken() { $('merkname').value = z.punkt.name === 'Punkt auf der Karte' ? '' : z.punkt.name; $('merkname').placeholder = 'Name, zum Beispiel Sporthalle'; oeffne('b-merken'); }
+const merkePunkt = tun => () => { tun($('merkname').value.trim() || z.punkt.name); schliesse('b-merken'); if (ansicht() === 'punkt') zurueckZumStart(); else zeigeStart(); melde('Ort gemerkt.'); };
+$('merktraining').onclick = merkePunkt(name => speicher.ziele.setzeTraining({ ...z.punkt, name: 'Training', ort: name }));
 $('merkfavorit').onclick = merkePunkt(name => speicher.ziele.neuerFavorit({ ...z.punkt, name }));
 $('merkzuhause').onclick = merkePunkt(name => speicher.ziele.setzeZuhause({ ...z.punkt, name: 'Zuhause', ort: name }));
 $('merkschule').onclick = merkePunkt(name => speicher.ziele.setzeSchule({ ...z.punkt, name: 'Schule', ort: name }));
@@ -219,6 +213,7 @@ function zeigeSperren() { karte.zeigeSperren(speicher.sperren.liste()); }
 
 function zurueckZumStart() {
   z.stopp?.abort(); z.weite?.abort(); z.auftrag++; Object.assign(z, { ziel: null, start: null, zwischen: [], routen: [], wahl: 0, punkt: null });
+  suchansicht.raeume(); $('suche').value = ''; $('suchezu').hidden = true; z.zweck = 'ziel'; $('suche').placeholder = 'Wohin?'; verkehr.route(null);
   karte.zeigeRouten([]); karte.zeigeHalte(null); karte.zeigeReichweite([]); karte.zeigeLuftlinie(null); wechsle('start'); zeigeStart(); tafel.klein(true);
 }
 for (const b of document.querySelectorAll('[data-zu]')) b.onclick = zurueckZumStart;
@@ -296,24 +291,38 @@ const ARTNAME = { schnell: 'Schnellste', kurz: 'Kürzeste', sparsam: 'Sparsamste
 async function plane() {
   if (!z.ziel) return;
   z.stopp?.abort(); z.weite?.abort(); const nr = ++z.auftrag, stopp = z.stopp = new AbortController(), aktuell = () => nr === z.auftrag;
-  Object.assign(z, { routen: [], wahl: 0, selbst: false }); wechsle('route'); zeigeRouten(); karte.zeigeRouten([]); karte.zeigeLuftlinie(null);
+  suchansicht.stoppe(); verkehr.route(null); z.verkehrOffen = e.verkehr; Object.assign(z, { routen: [], wahl: 0, selbst: false }); wechsle('route'); zeigeRouten(); karte.zeigeRouten([]); karte.zeigeLuftlinie(null);
   karte.zeigeHalte(z.ziel.punkt, z.zwischen.map(p => p.punkt)); routenMeldung('Route wird berechnet …');
   try {
     if (offline()) throw new Error('Du bist offline. Für eine neue Route brauchst du Internet.');
     const von = z.start?.punkt ?? await ortung.hole(); if (!aktuell()) return;
     z.von = von; const wetter = holeWetter(von);
-    const wahl = { zwischen: z.zwischen.map(p => p.punkt), gesperrt: speicher.sperren.liste(), signal: stopp.signal };
-    const erste = await berechne(von, z.ziel.punkt, z.vmax, wahl); if (!aktuell()) return;
+    const zwischen = z.zwischen.map(p => p.punkt), eigene = speicher.sperren.liste(), ziele = [z.ziel.punkt, ...zwischen];
+    const rechne = (art, kreise) => berechne(von, z.ziel.punkt, z.vmax, { zwischen, gesperrt: [...eigene, ...kreise], signal: stopp.signal, art });
+    // Jede Route prüft ihre Meldungen; gemeldete Vollsperrungen werden umfahren, mit denselben 45er-Regeln
+    let kreise = [], erstLage = null;
+    const mitVerkehr = async s => {
+      const l = await umfahre({ strecke: s, ziele, kreise, signal: stopp.signal, rechne: k => rechne(s.art, k), lade: x => verkehr.lade({ strecke: x, signal: stopp.signal, nurBau: !!erstLage }) });
+      if (erstLage) { l.meldungen.push(...aufStrecke(erstLage.meldungen.filter(m => m.flaechen), l.strecke)); l.quellen = erstLage.quellen; l.hinweise = erstLage.hinweise; }
+      kreise = l.kreise; const { strecke, ...lage } = l; strecke.verkehr = { ...lage, texte: sperrTexte(l) }; erstLage ??= strecke.verkehr; return strecke;
+    };
+    const arten = [e.sortierung, ...['schnell', 'kurz', 'sparsam', 'entspannt'].filter(a => a !== e.sortierung)];
+    const erste = await rechne(arten[0], []); if (!aktuell()) return;
     const roh = [erste], frisch = () => roh.map(s => Object.assign(Object.create(Object.getPrototypeOf(s)), s, { besonderheiten: [...s.besonderheiten] }));
     z.routen = [erste]; await Promise.race([wetter, new Promise(r => setTimeout(r, 1200))]); if (!aktuell()) return;
     routenMeldung('Weitere Wege werden gesucht …'); zeigeRouten(); karte.zeigeRouten(z.routen); miss(); karte.uebersicht(erste.punkte);
-    for (const art of ['kurz', 'sparsam', 'entspannt']) {
-      try { roh.push(await berechne(von, z.ziel.punkt, z.vmax, { ...wahl, art })); }
+    if (e.verkehr) {
+      const s = await mitVerkehr(erste); if (!aktuell() || z.fahrt) return;
+      z.verkehrOffen = false; const neu = s !== erste; roh[0] = s; z.routen = [s]; verkehr.route(s.verkehr); zeigeRouten(); if (neu) { karte.zeigeRouten(z.routen); karte.uebersicht(s.punkte); }
+    }
+    ergaenzeStrassen(roh[0]).catch(() => {});
+    for (const art of arten.slice(1)) {
+      try { const s = await rechne(art, kreise); roh.push(e.verkehr ? await mitVerkehr(s) : s); }
       catch (f) { if (!aktuell() || stopp.signal.aborted) return; if (f.art !== 'verboten') break; continue; }
       if (!aktuell() || z.fahrt) return;
-      const linie = z.routen[z.wahl].punkte; z.routen = ordne(frisch());
-      z.wahl = z.selbst ? Math.max(0, z.routen.findIndex(s => s.punkte === linie)) : 0; // eigene Wahl bleibt, sonst gilt die schnellste
-      zeigeRouten(); karte.zeigeRouten(z.routen, z.wahl);
+      const linie = z.routen[z.wahl].punkte; z.routen = sortiere(ordne(frisch()), e.sortierung);
+      z.wahl = z.selbst ? Math.max(0, z.routen.findIndex(s => s.punkte === linie)) : 0; // eigene Wahl bleibt, sonst gilt die bevorzugte Art
+      verkehr.route(z.routen[z.wahl].verkehr ?? null); zeigeRouten(); karte.zeigeRouten(z.routen, z.wahl);
     }
     routenMeldung(z.routen.length === 1 ? 'Es gibt hier keinen sinnvollen anderen Weg.' : ''); miss();
   } catch (f) {
@@ -325,7 +334,7 @@ function routenMeldung(text, fehler) {
   $('routenmeldung').classList.toggle('fehler', !!fehler); $('routenmeldung').replaceChildren(text || '');
   if (fehler) $('routenmeldung').append(baue('button', { onclick: plane }, 'Nochmal versuchen'), !z.start && ortung.fehler ? baue('button', { onclick: () => beginneSuche('start') }, 'Start eingeben') : '');
 }
-function waehleRoute(i) { if (!z.routen[i]) return; z.selbst = true; z.wahl = i; zeigeRouten(); karte.zeigeRouten(z.routen, i); }
+function waehleRoute(i) { if (!z.routen[i]) return; z.selbst = true; z.wahl = i; verkehr.route(z.routen[i].verkehr ?? null); zeigeRouten(); karte.zeigeRouten(z.routen, i); }
 
 const AMPEL = { gruen: ['ja', 'Akku reicht, die Reserve bleibt'], gelb: ['knapp', 'Akku reicht knapp, die Reserve wird gebraucht'], rot: ['nein', 'Akku reicht nicht sicher'] };
 const RUECK = { gruen: ['ja', 'Rückfahrt ohne Laden möglich'], gelb: ['knapp', 'Rückfahrt ohne Laden nur knapp möglich'], rot: ['nein', 'Rückfahrt nur mit Laden'] };
@@ -362,6 +371,12 @@ function zeigeRouten() {
       const weit = {}; for (const x of stellen) weit[x.grund] = (weit[x.grund] || 0) + x.bis - x.von;
       l.push(zeile('gelb', 'knapp', stellen.length === 1 ? 'Eine Stelle ist unsicher' : `${stellen.length} Stellen sind unsicher`, `${Object.entries(weit).map(([g, m]) => `${g} (${alsWeg(m)})`).join(', ')}. Auf der Karte rot-weiß. Achte dort auf Schilder.`));
     }
+    const v = s.verkehr;
+    if (v) {
+      for (const t of v.texte) l.push(zeile(t.art === 'gut' ? 'gruen' : 'gelb', t.art === 'gut' ? 'ja' : 'knapp', t.text));
+      const aus = v.quellen.filter(q => ['ausfall', 'veraltet'].includes(q.zustand)).length, n = v.meldungen.length;
+      if (!v.aus) l.push(baue('li.ampel.' + (n ? 'gelb' : 'grau'), {}, bild(n ? 'warnung' : 'frage'), baue('button', { onclick: () => verkehr.zeigeListe() }, n ? `${n} ${n > 1 ? 'Meldungen' : 'Meldung'} auf der Strecke` : 'Keine Meldung auf der Strecke bekannt', aus > 0 && baue('small', {}, `${aus} ${aus > 1 ? 'Quellen sind' : 'Quelle ist'} gerade nicht erreichbar`))));
+    } else if (z.verkehrOffen) l.push(zeile('grau', 'uhr', 'Verkehr wird geprüft …'));
     if (s.besonderheiten.length) l.push(baue('li', {}, ...s.besonderheiten.flatMap(b => [baue('span.zusatz', { style: 'margin:0 6px 6px 0' }, b)])));
     r.append(baue('ul', {}, ...l));
     if (gut) r.append(baue('details', {}, baue('summary', {}, 'So ist der Akku gerechnet'), baue('ul', {}, ...p.gruende.map(g => baue('li', {}, g)))));
@@ -379,9 +394,12 @@ $('los').onclick = () => losfahren({ strecke: z.routen[z.wahl] });
 $('probe').onclick = () => losfahren({ strecke: z.routen[z.wahl], probe: true });
 function losfahren({ strecke, probe = false, alt = null }) {
   if (!strecke) return;
-  entsperren(); stumm(!z.ton); bleibWach(); if (!probe) bleibeErhalten(); // direkt im Fingertipp, sonst bleibt iOS stumm
+  sperre.navigationStart(); // vor allem anderen: Messstellen weg, auch bei Probefahrt und Weiterfahren
+  suchansicht.raeume(); klang(); entsperren(); stumm(!z.ton); bleibWach(); if (!probe) bleibeErhalten(); // direkt im Fingertipp, sonst bleibt iOS stumm
   z.stopp?.abort(); z.auftrag++;
-  const stand = alt?.stand ?? speicher.akku.stand(), f = z.fahrt = { probe, strecke, ziel: z.ziel, start: alt?.start ?? z.start?.punkt ?? z.von ?? z.ort, stand, erster: alt?.erster ?? stand, prognose0: alt?.prognose0 ?? null, raffung: probe ? 2 : 1, letzte: null, rechnet: null, fehler: '', sperren: [], sichern: 0, namen: 0 };
+  const stand = alt?.stand ?? speicher.akku.stand(), f = z.fahrt = { probe, strecke, ziel: z.ziel, start: alt?.start ?? z.start?.punkt ?? z.von ?? z.ort, stand, erster: alt?.erster ?? stand, prognose0: alt?.prognose0 ?? null, raffung: probe ? 2 : 1, letzte: null, rechnet: null, fehler: '', sperren: [], sichern: 0, namen: 0,
+    plan: new Sprechplan({ sprich }), assistent: new Tempoassistent(assistentWahl(e)), tempo: null, tonOffen: false,
+    kreise: [...(strecke.verkehr?.kreise ?? [])], aufgegeben: [], verkehr: strecke.verkehr ?? null, geprueft: strecke.verkehr ? Date.now() : 0, halt: null, notiz: null };
   if (probe) f.fahrer = new Probefahrer(strecke); else holeWetter(z.ort ?? strecke.punkte[0]); // nach „Weiterfahren“ fehlt die Temperatur sonst
   const uhr = probe ? () => f.fahrer.zeit : Date.now;
   f.ablauf = new Fahrt(strecke, { haeufigkeit: e.haeufigkeit, uhr, start: alt ? alt.meter : null, vorher: alt?.bilanz ? { ...alt.bilanz, beginn: Date.now() - alt.bilanz.dauer * 1000 } : null });
@@ -389,7 +407,8 @@ function losfahren({ strecke, probe = false, alt = null }) {
   if (!probe) { speicher.ziele.merke(z.ziel); speicher.parkplatz.loesche(); karte.zeigeParkplatz(null); }
   karte.zeigeRouten([strecke]); karte.zeigeHalte(z.ziel.punkt, (strecke.zwischen || []).map(x => x.punkt)); karte.zeigeLuftlinie(null);
   document.body.toggleAttribute('data-folgt', true); wechsle('fahrt'); document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); // Quellen bleiben am (i) erreichbar
-  sprich(probe ? 'Probefahrt. Das ist eine Simulation.' : alt ? 'Die Fahrt geht weiter.' : 'Los geht es. Folge der Linie.');
+  ergaenzeStrassen(strecke).catch(() => {}); verkehr.route(f.verkehr ?? { meldungen: [], quellen: [], hinweise: [] });
+  sage(probe ? 'Probefahrt. Das ist eine Simulation.' : alt ? 'Die Fahrt geht weiter.' : 'Los geht es. Folge der Linie.');
   f.uhr = setInterval(sekunde, 1000);
   if (probe) probeTakt(); else { ortung.aus(); ortung.an(); }
   zeigeFahrt(); sichere();
@@ -401,17 +420,31 @@ function probeTakt() { // jeder Schritt ist eine Sekunde Fahrt; schneller heißt
 }
 $('simulation').onclick = () => { const f = z.fahrt; f.raffung = { 1: 2, 2: 4, 4: 1 }[f.raffung]; zeigeFahrt(); };
 
+let ton = null; // Warnton: muss wie die Stimme in einem Fingertipp freigeschaltet werden
+function klang() { try { ton ??= new (globalThis.AudioContext ?? globalThis.webkitAudioContext)(); entsperreTon(ton); } catch { ton = null; } }
+const sage = text => (z.fahrt ? z.fahrt.plan.wichtig(text) : sprich(text));
+
+function tempoPruefen(l, m) { // Abbiegeansagen zuerst, dann erst Ton und Sätze zum Tempo
+  const f = z.fahrt, a = f.ablauf; if (l.daneben || !a.finder.gefunden) { f.tempo = null; return; }
+  const belegt = !!l.ansage || f.plan.belegt || a.ansager.bald(l.meter, (l.kmh ?? 0) * f.raffung);
+  const t = f.tempo = f.assistent.neu({ meter: l.meter, kmh: l.kmh, genau: m.genau, zeit: m.zeit, strecke: a.strecke, belegt });
+  if (t.warnton) f.tonOffen = true; if (t.stufe !== 'drueber') f.tonOffen = false;
+  const mitTon = f.tonOffen && !belegt && z.ton; if (mitTon) { f.tonOffen = false; spieleWarnton(ton, e.lautstaerke / 100); }
+  if (t.ansage) setTimeout(() => { if (z.fahrt === f) f.plan.tempo(t.ansage); }, mitTon ? 500 : 0);
+}
 function neueMessung(m) {
   const f = z.fahrt; if (!f) return;
   f.messung = m; f.lage = f.ablauf.neu(m); const l = f.lage;
-  if (l.ansage) sprich(l.ansage);
+  if (l.ansage) sage(l.ansage);
+  tempoPruefen(l, m); unterwegs.tempo();
   if (f.rechnet && !l.daneben && !f.erzwungen) { f.rechnet.abort(); f.rechnet = null; } // wieder auf der Strecke
   if (!l.daneben && !f.ablauf.sperreOffen) f.fehler = '';
   bewege(l, m);
   if (l.angekommen) return beende(true);
-  if (f.ablauf.sollNeu()) neuRechnen();
+  if (vonSelbst(f) && f.ablauf.sollNeu()) neuRechnen();
   zeigeFahrt();
 }
+const vonSelbst = f => e.neuAuto || f.ablauf.sperreOffen; // „Automatisch neu berechnen“ aus: nur auf Knopfdruck
 function bewege(l, m) {
   const f = z.fahrt, s = f.ablauf.strecke, v = vorschau(s, l.meter, l.kmh);
   const aufLinie = !l.daneben && f.ablauf.finder.gefunden;
@@ -420,7 +453,8 @@ function bewege(l, m) {
 }
 function sekunde() { // auch ohne neue Messung: altes Tempo ausblenden, sichern, Namen holen
   const f = z.fahrt; if (!f) return;
-  if (!f.probe && f.ablauf.sollNeu()) neuRechnen();
+  if (!f.probe && vonSelbst(f) && f.ablauf.sollNeu()) neuRechnen();
+  if (e.verkehr && Date.now() - f.geprueft > (f.probe ? Infinity : 5 * 60e3) || !f.geprueft) fahrtVerkehr();
   if (++f.sichern % 12 === 0) sichere();
   if (f.namen++ % 2 === 0) holeStrassennamen();
   zeigeFahrt();
@@ -433,26 +467,48 @@ function holeStrassennamen() { // aus den Kartenkacheln, die ohnehin geladen sin
 }
 function sichere() {
   const f = z.fahrt; if (!f || f.probe) return; const a = f.ablauf;
-  speicher.fahrt.sichere({ ziel: f.ziel, start: f.start, zwischen: a.offeneZwischenziele(), art: a.strecke.art, vmax: z.vmax, meter: a.pos.meter, strecke: a.strecke, stand: f.stand, erster: f.erster, prognose0: f.prognose0, bilanz: a.bilanz() });
+  speicher.fahrt.sichere({ ziel: f.ziel, start: f.start, zwischen: a.offeneZwischenziele(), art: a.strecke.art, vmax: z.vmax, meter: a.pos.meter, strecke: { ...a.strecke, verkehr: undefined, tempoDaten: undefined }, stand: f.stand, erster: f.erster, prognose0: f.prognose0, bilanz: a.bilanz() });
 }
-async function neuRechnen() {
+// Neue Meldungen auf dem Rest der Strecke; eine neue Vollsperrung voraus löst einen Umweg aus
+async function fahrtVerkehr() {
+  const f = z.fahrt; if (!f || f.prueft || !e.verkehr || offline()) return;
+  const a = f.ablauf, s = a.strecke, stopp = f.prueft = new AbortController(); f.geprueft = Date.now();
+  try {
+    const l = await verkehr.lade({ strecke: s, signal: stopp.signal }); if (z.fahrt !== f || a.strecke !== s) return;
+    const { auf, neu } = neueSperrungen({ meldungen: l.meldungen, strecke: s, ab: a.pos.meter, ziele: [f.ziel.punkt, ...a.offeneZwischenziele()], bekannt: [...f.kreise, ...f.aufgegeben] });
+    const wetter = auf.find(m => m.flaechen && f.verkehr && !f.verkehr.meldungen.some(x => x.id === m.id)); if (wetter) f.notiz = { text: `Neue Warnung: ${wetter.titel}`, bis: Date.now() + 20000 };
+    f.verkehr = { ...l, meldungen: auf }; verkehr.route(f.verkehr);
+    if (neu.length && !f.rechnet) { f.neueKreise = neu; sage('Vor dir ist eine Vollsperrung gemeldet. Ein Umweg wird gesucht.'); neuRechnen('verkehr'); }
+  } catch { /* abgebrochen */ } finally { if (f.prueft === stopp) f.prueft = null; }
+}
+// grund: 'abseits' (auch eigene Sperre), 'verkehr' (Umweg um eine Meldung), 'halt' (Zwischenstopp), 'hand' (Knopf)
+async function neuRechnen(grund = 'abseits') {
   const f = z.fahrt, a = f.ablauf; if (f.rechnet || !f.messung) return;
-  const sperre = a.sperreOffen;
-  const scheitert = text => { a.neuGescheitert(); f.fehler = text; if (sperre && a.fehlschlaege === 1) sprich('Keine neue Route gefunden. Die gesperrte Stelle liegt noch vor dir.'); };
-  a.neuBegonnen();
+  const sperre = a.sperreOffen, halt = f.halt, nebenbei = grund === 'verkehr' || grund === 'halt', neueKreise = grund === 'verkehr' ? f.neueKreise : [];
+  const scheitert = (text, art) => {
+    if (grund === 'verkehr') { const fest = ['gesperrt', 'verboten'].includes(art); if (fest) f.aufgegeben.push(...neueKreise); f.notiz = { text: fest ? 'Keine Route um die gemeldete Sperrung; die Route führt hindurch.' : 'Der Umweg um die gemeldete Sperrung ließ sich nicht berechnen.', bis: Date.now() + 20000 }; return sage(f.notiz.text); }
+    if (halt) { f.halt = null; if (nebenbei) { f.notiz = { text: `Zwischenstopp nicht möglich. ${text}`, bis: Date.now() + 15000 }; return sage('Der Zwischenstopp geht nicht. Die Route bleibt.'); } }
+    a.neuGescheitert(); f.fehler = text; if (sperre && a.fehlschlaege === 1) sage('Keine neue Route gefunden. Die gesperrte Stelle liegt noch vor dir.');
+  };
+  a.neuBegonnen(); unterwegs.stoppe('Die Route wurde neu berechnet. Bitte noch einmal suchen.'); // die Fahrt geht vor
   if (offline()) { scheitert('Offline: keine neue Route möglich. Die alte Linie bleibt.'); return zeigeFahrt(); }
-  const stopp = f.rechnet = new AbortController(); f.erzwungen = sperre; if (!sperre) sprich('Neue Route wird berechnet.'); zeigeFahrt();
+  const stopp = f.rechnet = new AbortController(); f.erzwungen = sperre || grund !== 'abseits'; f.still = nebenbei; if (!sperre && !nebenbei) sage('Neue Route wird berechnet.'); zeigeFahrt();
   const { punkt, kurs } = f.messung, umweg = a.umweg;
   try {
-    const s = await berechne(punkt, f.ziel.punkt, z.vmax, { art: a.strecke.art ?? 'schnell', zwischen: a.offeneZwischenziele(), gesperrt: [...speicher.sperren.liste(), ...f.sperren], signal: stopp.signal });
+    const zwischen = [...(halt ? [halt.punkt] : []), ...a.offeneZwischenziele()], eigene = [...speicher.sperren.liste(), ...f.sperren];
+    const rechne = kreise => berechne(punkt, f.ziel.punkt, z.vmax, { art: a.strecke.art ?? 'schnell', zwischen, gesperrt: [...eigene, ...kreise], signal: stopp.signal });
+    const { strecke: s, ohne } = grund === 'verkehr' ? { strecke: await rechne([...f.kreise, ...neueKreise]) } : await rechneMitKreisen({ rechne, kreise: f.kreise });
     if (z.fahrt !== f || stopp.signal.aborted) return;
     const p = fahrtAkku(); if (p) f.stand = standNachUmweg(p, umweg);
-    a.neueStrecke(s); f.strecke = s; f.fehler = '';
+    if (ohne) { f.aufgegeben.push(...f.kreise); f.kreise = []; f.notiz = { text: 'Keine Route um die gemeldete Sperrung; die Route führt hindurch.', bis: Date.now() + 20000 }; } else f.kreise.push(...neueKreise);
+    if (halt) f.halt = null;
+    a.neueStrecke(s); f.strecke = s; f.fehler = ''; f.tempo = null; f.geprueft = 0; ergaenzeStrassen(s).catch(() => {});
+    karte.zeigeHalte(f.ziel.punkt, (s.zwischen || []).map(x => x.punkt));
     if (f.probe) { const v = f.fahrer.v; f.fahrer = Object.assign(new Probefahrer(s, { zeit: f.fahrer.zeit }), { v }); }
-    karte.zeigeRouten([s]); if (!a.sperreOffen) sprich(mussWenden(s, f.lage?.kmh > 5 ? kurs : null) ? 'Bitte wenden, sobald es erlaubt ist.' : 'Die neue Route ist da.'); sichere();
+    karte.zeigeRouten([s]); if (!a.sperreOffen) sage([halt ? `Zwischenstopp ${halt.name} ist dabei.` : '', mussWenden(s, f.lage?.kmh > 5 ? kurs : null) ? 'Bitte wenden, sobald es erlaubt ist.' : halt ? '' : 'Die neue Route ist da.'].filter(Boolean).join(' ')); sichere();
   } catch (g) {
     if (z.fahrt !== f || stopp.signal.aborted) return;
-    scheitert(`${g.message || 'Keine neue Route.'} Die alte Linie bleibt.`);
+    scheitert(`${g.message || 'Keine neue Route.'} Die alte Linie bleibt.`, g.art);
   } finally { if (f.rechnet === stopp) f.rechnet = null; if (z.fahrt === f) zeigeFahrt(); }
 }
 function fahrtAkku() {
@@ -466,16 +522,14 @@ function zeigeFahrt() {
   // Schild
   const ohneGps = !f.probe && (!f.messung || tempo.zustand === 'kein-signal');
   // Weitere Versuche um eine Sperre laufen im Hintergrund, das Abbiegeschild bleibt stehen
-  const rechnet = f.rechnet && !(a.sperreOffen && a.fehlschlaege && aufLinie);
+  const rechnet = f.rechnet && !(aufLinie && (f.still || (a.sperreOffen && a.fehlschlaege)));
   const [gross, text, name] = rechnet ? ['Neue Route', 'wird berechnet …'] : l.daneben ? ['Neben der Route', f.fehler ? 'Alte Linie auf der Karte' : 'Weiterfahren, Route folgt']
     : [alsWeg(v.in), v.h?.art === 4 && v.h.zwischen == null ? 'bis zum Ziel' : v.h?.art === 4 ? 'bis zum Zwischenziel' : satz(v.h?.text ?? 'Folge der Linie'), v.h?.strasse];
   setze('entfernung', gross); setze('anweisung', text); $('strassenname').hidden = !name; setze('strassenname', name || '');
   $('entfernung').style.fontSize = rechnet || l.daneben ? '1.75rem' : ''; setzeBild('pfeil', rechnet || l.daneben ? { art: 12 } : v.h);
   $('danach').hidden = !aufLinie || !v.dann || !!rechnet; if (v.dann) { setzeBild('danachpfeil', v.dann); setze('danachtext', v.dann.art === 4 ? (v.dann.zwischen == null ? 'Ziel' : 'Zwischenziel') : v.dann.strasse || satz(v.dann.text)); }
   // Tempo und Limit
-  const limit = a.limit, schnell = e.tempowarnung && limit && tempo.kmh > limit + 3;
-  setze('tempo', tempo.kmh == null ? '–' : String(Math.round(tempo.kmh))); setze('tempoeinheit', schnell ? 'zu schnell' : 'km/h'); $('tacho').classList.toggle('schnell', !!schnell);
-  $('limit').hidden = !limit; setze('limit', String(limit ?? '')); $('limit').classList.toggle('drei', limit >= 100); $('limit').setAttribute('aria-label', `Tempolimit ${limit}`);
+  zeigeTempo({ kmh: tempo.kmh, a: aufLinie && !ohneGps ? f.tempo : null, e });
   // Leiste
   const rest = a.restZeit * z.faktor, p = fahrtAkku();
   setze('f-ankunft', alsUhr(Date.now() + rest * 1000)); setze('f-zeit', alsDauer(rest)); setze('f-km', alsKm(a.rest));
@@ -483,17 +537,21 @@ function zeigeFahrt() {
   const rt = p ? `${Math.round(Math.max(0, p.heute.jetztKm - a.umweg / 1000))} km` : '–'; if (r.lastElementChild.textContent !== rt) r.lastElementChild.textContent = rt;
   r.title = p ? AMPEL[p.ampel][1] : 'Kein Akkustand eingegeben';
   // Eine Meldung zur Zeit, die wichtigste zuerst
-  const stelle = aufLinie && stelleVoraus(s, l.meter);
+  const stelle = aufLinie && stelleVoraus(s, l.meter), voraus = aufLinie && meldungVoraus(f.verkehr?.meldungen, l.meter), notiz = f.notiz?.bis > Date.now() ? f.notiz.text : '';
+  const vorausText = voraus ? `${voraus.meter - l.meter > 20 ? `In ${alsWeg(voraus.meter - l.meter)}` : 'Hier'}: ${voraus.titel}` : '';
   const lage = ortung.fehler === 'verboten' && !f.probe ? 'Kein Standort: Er ist in den iPhone-Einstellungen gesperrt.' : ohneGps ? 'Kein GPS-Signal. Tempo und Ort sind unbekannt.' : !f.probe && tempo.zustand === 'ungenau' && !a.sperreOffen ? 'GPS ist ungenau.'
-    : a.sperreOffen ? `Die Linie führt noch durch die gesperrte Stelle. ${f.fehler || 'Ein Umweg wird gesucht.'}` : f.fehler || (stelle ? `${stelle.in > 20 ? `In ${alsWeg(stelle.in)}` : 'Hier'}: ${stelle.grund}. Achte auf Schilder.` : p?.ampel === 'rot' ? 'Der Akku reicht nicht sicher bis zum Ziel.' : offline() ? 'Offline. Die Route läuft weiter, neu rechnen geht nicht.' : '');
+    : a.sperreOffen ? `Die Linie führt noch durch die gesperrte Stelle. ${f.fehler || 'Ein Umweg wird gesucht.'}` : f.fehler || (f.rechnet && f.still ? (f.halt ? 'Route mit Zwischenstopp wird berechnet …' : 'Umweg um eine Sperrung wird gesucht …') : '') || notiz || (voraus?.sperrt ? vorausText : '') || (stelle ? `${stelle.in > 20 ? `In ${alsWeg(stelle.in)}` : 'Hier'}: ${stelle.grund}. Achte auf Schilder.` : vorausText ? vorausText : p?.ampel === 'rot' ? 'Der Akku reicht nicht sicher bis zum Ziel.' : offline() ? 'Offline. Die Route läuft weiter, neu rechnen geht nicht.' : '');
   $('lage').hidden = !lage; setze('lage', lage);
   $('simulation').hidden = !f.probe; setze('simulation', `Simulation, läuft ${f.raffung}×`); $('simulation').setAttribute('aria-label', `Simulation, läuft ${f.raffung}-fach. Tippen ändert das`);
+  $('neurechnen').hidden = !(l.daneben && !vonSelbst(f) && !f.rechnet);
   $('ton').setAttribute('aria-pressed', String(z.ton)); $('ton').querySelector('use').setAttribute('href', z.ton ? '#i-ton' : '#i-stumm');
 }
 function setze(id, text) { const k = $(id); if (k.textContent !== text) k.textContent = text; }
 const bilder = {}; function setzeBild(id, h) { const neu = pfeil(h); if (bilder[id] !== neu) $(id).innerHTML = bilder[id] = neu; }
 
-$('ton').onclick = () => { z.ton = !z.ton; speicher.setze('ton', z.ton); stumm(!z.ton); if (z.ton) sprich('Ansagen sind an.'); zeigeFahrt(); };
+$('ton').onclick = () => { z.ton = !z.ton; speicher.setze('ton', z.ton); stumm(!z.ton); if (z.ton) { klang(); sage('Ansagen sind an.'); } zeigeFahrt(); };
+$('neurechnen').onclick = () => neuRechnen('hand');
+$('unterwegs').onclick = () => unterwegs.oeffne();
 $('zentrieren').onclick = () => karte.folge();
 $('ende').onclick = () => frage(z.fahrt.probe ? 'Probefahrt beenden?' : 'Fahrt beenden?', z.fahrt.probe ? '' : `Bis ${z.fahrt.ziel.name} sind es noch ${alsKm(z.fahrt.ablauf.rest)} km.`, 'Beenden', () => beende(false), 'Weiterfahren');
 $('sperren').onclick = () => {
@@ -510,9 +568,9 @@ $('sperren').onclick = () => {
 function beende(angekommen) {
   const f = z.fahrt; if (!f) return;
   const b = f.ablauf.bilanz(), p = fahrtAkku(), ort = f.ablauf.pos.punkt;
-  clearInterval(f.uhr); clearTimeout(f.takt); f.rechnet?.abort(); z.fahrt = null; wach?.release?.().catch(() => {}); wach = null;
+  clearInterval(f.uhr); clearTimeout(f.takt); f.rechnet?.abort(); f.prueft?.abort(); unterwegs.stoppe(); z.fahrt = null; sperre.navigationEnde(); wach?.release?.().catch(() => {}); wach = null;
   schliesse('b-frage'); karte.halt(); if (!angekommen) stumm(true);
-  if (f.probe) { zeigeSperren(); if (angekommen) melde('Probefahrt beendet. Es wurde nichts gespeichert.'); wechsle('route'); zeigeRouten(); karte.zeigeRouten(z.routen, z.wahl); miss(); if (z.routen.length) karte.uebersicht(z.routen[z.wahl].punkte); if (z.ort) karte.zeigeOrt(z.ort, z.genau); return; }
+  if (f.probe) { zeigeSperren(); if (angekommen) melde('Probefahrt beendet. Es wurde nichts gespeichert.'); wechsle('route'); zeigeRouten(); karte.zeigeRouten(z.routen, z.wahl); karte.zeigeHalte(z.ziel.punkt, z.zwischen.map(p => p.punkt)); verkehr.route(z.routen[z.wahl]?.verkehr ?? null); miss(); if (z.routen.length) karte.uebersicht(z.routen[z.wahl].punkte); if (z.ort) karte.zeigeOrt(z.ort, z.genau); return; }
   ortung.aus(); speicher.fahrt.verwerfe();
   z.faktor = f.ablauf.neuerFaktor(z.faktor); speicher.setze('faktor', z.faktor);
   const geschaetzt = p ? standNachUmweg(p, f.ablauf.umweg).prozent : null;
@@ -562,7 +620,48 @@ $('parkneu').onclick = parkeHier;
 $('parkweg2').onclick = () => { speicher.parkplatz.loesche(); schliesse('b-parken'); karte.zeigeLuftlinie(null); zeigeStart(); };
 $('parkzeigen').onclick = () => { const p = speicher.parkplatz.lies().punkt; schliesse('b-parken'); if (ansicht() !== 'start') zurueckZumStart(); tafel.klein(true); karte.zeigeLuftlinie(z.ort, p); karte.uebersicht(z.ort ? [z.ort, p] : [p]); };
 
+// ---------- Verkehr, unterwegs suchen, Fahrtvorbereitung ----------
+const verkehr = baueVerkehrsansicht({ karte, einstellungen: () => e, offline, ansicht });
+const unterwegs = baueUnterwegs({
+  lage: () => { const f = z.fahrt, a = f?.ablauf; return f ? { strecke: a.strecke, abMeter: a.pos.meter, zwischen: a.offeneZwischenziele(), gesperrt: [...speicher.sperren.liste(), ...f.sperren, ...f.kreise], kmh: a.filter.stand().kmh, rechnet: !!f.rechnet, heute: fahrtAkku()?.heute ?? null } : null; },
+  vmax: () => z.vmax, faktor: () => z.faktor, offline,
+  nimmHalt: t => { const f = z.fahrt; if (!f) return; if (f.ablauf.offeneZwischenziele().length >= 5) return melde('Mehr als fünf Zwischenziele gehen nicht.'); f.rechnet?.abort(); f.rechnet = null; f.halt = { name: t.name, punkt: t.punkt }; neuRechnen('halt'); },
+});
+// Die Ansicht (und mit ihr die Messstellen) wird erst beim Öffnen geladen, nie während einer Fahrt
+async function oeffneVorbereitung() {
+  if (z.fahrt) return;
+  try { vorbereitung ??= (await import('./vorbereitung.js')).baueVorbereitung({ sperre, karte, ortung, wechsle, ansicht, einstellungen: () => e, start: () => zurueckZumStart(), ort: () => z.ort }); } catch { return melde('Die Fahrtvorbereitung ließ sich nicht laden.'); }
+  if (!z.fahrt) { suchansicht.raeume(); vorbereitung.oeffne(); }
+}
+
 // ---------- Einstellungen ----------
+const schalter = [...document.querySelectorAll('[data-e]')];
+for (const s of schalter) s.onchange = () => {
+  const k = s.dataset.e; merkeE({ [k]: s.checked }); zeigeSchalter();
+  if (k === 'verkehr' || /^v[A-Z]/.test(k)) { for (const r of z.routen) delete r.verkehr; verkehr.route(null); verkehr.neu(); }
+  if (k === 'sucheStandort') suchansicht.zeige();
+};
+function zeigeSchalter() {
+  for (const s of schalter) { const k = s.dataset.e; s.checked = e[k]; s.disabled = (/^v[A-Z]/.test(k) && !e.verkehr) || (k === 'warnton' && !e.tempowarnung); }
+  $('lautstaerke').value = e.lautstaerke; $('lautwert').textContent = `${e.lautstaerke} %`;
+}
+$('lautstaerke').oninput = () => { merkeE({ lautstaerke: Number($('lautstaerke').value) }); zeigeSchalter(); };
+$('lautprobe').onclick = () => { klang(); if (e.warnton) spieleWarnton(ton, e.lautstaerke / 100); stumm(false); setTimeout(() => sprich('Voraus gilt Tempo 30.', e.lautstaerke / 100), e.warnton ? 500 : 0); };
+$('zumvorbereiten').onclick = () => { schliesse('b-einstellungen'); zurueckZumStart(); oeffneVorbereitung(); };
+$('zumverkehr').onclick = () => { schliesse('b-einstellungen'); verkehr.zeigeListe(); };
+const leseStand = async () => { try { const a = await fetch('daten/stand.json', { cache: 'no-cache' }); return a.ok ? await a.json() : null; } catch { return null; } };
+async function zeigeStand() {
+  const s = await leseStand(), t = s ? new Date(s.osmStand).toLocaleDateString('de-DE') : null;
+  $('datenstand').textContent = t ? `Kartendaten vom ${t}. Messstellen werden bei jedem Öffnen neu geholt.` : 'Stand der Kartendaten gerade unbekannt.'; $('quellenstand').textContent = t ? `, Stand ${t}` : '';
+  return s;
+}
+$('datenneu').onclick = async () => {
+  if (offline()) return void ($('datenneutext').textContent = 'Offline: gerade nicht möglich.');
+  $('datenneutext').textContent = 'Wird geprüft …';
+  try { for (const n of await caches.keys()) if (n.startsWith('45navi-daten')) await caches.delete(n); } catch { /* ohne Zwischenspeicher */ }
+  const s = await zeigeStand(); verkehr.neu();
+  $('datenneutext').replaceChildren(s ? `Neuester Stand: ${new Date(s.osmStand).toLocaleDateString('de-DE')}. Er wird nach dem nächsten Start der App überall benutzt.` : 'Das hat nicht geklappt. Versuch es später noch einmal.');
+};
 $('zahnrad').onclick = () => { zeigeEinstellungen(); oeffne('b-einstellungen'); };
 function zeigeEinstellungen() {
   $('installieren').hidden = navigator.standalone !== false;
@@ -572,11 +671,17 @@ function zeigeEinstellungen() {
   auswahl('symbolart', e.symbol, w => symbol({ symbol: w })); $('farben').hidden = e.symbol === 'pfeil';
   $('farben').replaceChildren(...FARBEN.map(f => baue('button', { onclick: k => { symbol({ farbe: f.id }); for (const b of $('farben').children) b.setAttribute('aria-pressed', String(b === k.currentTarget)); }, 'aria-label': f.name, 'aria-pressed': String(f.id === e.farbe) }, baue('i', { style: `background:${f.hell}` }))));
   zaehler('s-vmax', { wert: z.vmax, min: 25, max: 45, name: 'Höchstgeschwindigkeit', text: w => `${w} km/h`, beiWahl: w => { z.vmax = w; speicher.setze('vmax', w); } });
-  $('tonwahl').checked = z.ton; $('tempowarnung').checked = e.tempowarnung; $('buchan').checked = speicher.fahrtenbuch.an();
+  zeigeSchalter(); zeigeStand(); auswahl('sortierung', e.sortierung, w => merkeE({ sortierung: w }));
+  $('tonwahl').checked = z.ton; $('buchan').checked = speicher.fahrtenbuch.an();
   auswahl('haeufigkeit', e.haeufigkeit, w => merkeE({ haeufigkeit: w })); auswahl('ausrichtung', e.ausrichtung, w => { merkeE({ ausrichtung: w }); karte.ausrichtung = w; }); auswahl('licht', e.licht, w => { merkeE({ licht: w }); setzeLicht(); });
   const ort = (symbol, name, wert, setzen, weg) => baue('div.zeilepaar', { style: 'border-bottom:1px solid var(--linie)' }, baue('button.eintrag', { style: 'border:0', onclick: setzen }, bild(symbol), baue('span', {}, baue('b', {}, name), baue('small', {}, wert ? wert.ort || 'Tippen zum Ändern' : 'Tippen zum Festlegen'))), wert && baue('button.knopf.zu', { onclick: () => { weg(); zeigeEinstellungen(); zeigeStart(); }, 'aria-label': `${name} entfernen` }, bild('zu')));
   const { ziele } = speicher, such = w => () => { schliesse('b-einstellungen'); zurueckZumStart(); beginneSuche(w); };
-  $('orte').replaceChildren(ort('haus', 'Zuhause', ziele.zuhause(), such('zuhause'), () => ziele.setzeZuhause(null)), ort('schule', 'Schule', ziele.schule(), such('schule'), () => ziele.setzeSchule(null)));
+  $('orte').replaceChildren(ort('haus', 'Zuhause', ziele.zuhause(), such('zuhause'), () => ziele.setzeZuhause(null)), ort('schule', 'Schule', ziele.schule(), such('schule'), () => ziele.setzeSchule(null)), ort('training', 'Training', ziele.training(), such('training'), () => ziele.setzeTraining(null)),
+    ...ziele.favoriten().map(f => ort('stern', f.name, { ort: f.ort || 'Favorit' }, () => { schliesse('b-einstellungen'); z.zweck = 'ziel'; nimm(f); }, () => ziele.entferneFavorit(f.punkt))));
+  const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], w = ziele.wiederkehrende(), su = speicher.suchen.liste();
+  const zeileWeg = (text, klein, weg) => baue('div.zeile', {}, baue('span', {}, text, baue('small', {}, klein)), baue('button.knopf.zu', { onclick: () => { weg(); zeigeEinstellungen(); zeigeStart(); }, 'aria-label': `${text} löschen` }, bild('zu')));
+  $('gewohnheiten').replaceChildren(baue('h3', {}, 'Was die App vorschlägt'), baue('div.zeilen', {}, ...w.map(m => zeileWeg(m.ziel.name, `${TAGE[m.wochentag]} gegen ${String(Math.floor(m.minute / 60)).padStart(2, '0')}:${String(m.minute % 60).padStart(2, '0')} Uhr, ${m.anzahl} Fahrten`, () => ziele.vergissMuster(m.ziel.punkt))),
+    ...su.map(x => zeileWeg(x.text, 'Letzte Suche', () => speicher.suchen.entferne(x.text))), !w.length && !su.length && baue('p.klein', { style: 'padding:12px 0' }, 'Noch nichts. Nach drei Fahrten am selben Wochentag zu ähnlicher Zeit schlägt die App das Ziel vor. Das bleibt auf deinem Gerät.')));
   const sp = speicher.sperren.liste();
   $('sperrliste').replaceChildren(...(sp.length ? sp.map(s => baue('div.zeile', {}, baue('span', {}, s.notiz || 'Gesperrte Stelle', baue('small', {}, new Date(s.zeit).toLocaleDateString('de-DE'))), baue('button.knopf.zu', { onclick: () => { speicher.sperren.entferne(s.id); zeigeSperren(); zeigeEinstellungen(); }, 'aria-label': 'Sperre aufheben' }, bild('zu')))) : [baue('p.klein', { style: 'padding:12px 0' }, 'Keine. Tippe auf die Karte und dann auf „Hier gesperrt“.')]));
   const pr = Math.round((z.faktor - 1) * 100), g = persoenlicheReichweite(speicher.akku.historie(), e.reichweiteVoll);
@@ -587,7 +692,6 @@ function zeigeEinstellungen() {
 }
 $('zumakku').onclick = () => { schliesse('b-einstellungen'); zeigeAkku(); };
 $('tonwahl').onchange = () => { z.ton = $('tonwahl').checked; speicher.setze('ton', z.ton); };
-$('tempowarnung').onchange = () => merkeE({ tempowarnung: $('tempowarnung').checked });
 $('buchan').onchange = () => speicher.fahrtenbuch.schalte($('buchan').checked);
 $('zeitweg').onclick = () => { z.faktor = 1; speicher.setze('faktor', 1); zeigeEinstellungen(); };
 $('reichweiteweg').onclick = () => { speicher.loesche('historie'); zeigeEinstellungen(); };
@@ -595,7 +699,7 @@ $('export').onclick = () => speichereDatei();
 $('import').onclick = () => $('importdatei').click();
 $('importdatei').onchange = async () => { const d = $('importdatei').files[0]; $('importdatei').value = ''; if (!d) return; const a = speicher.importiere(await d.text()); neuLaden(); zeigeEinstellungen(); schliesse('b-einstellungen'); melde(a.ok ? 'Sicherung geladen.' : a.fehler); };
 $('fahrtenweg').onclick = () => frage('Fahrten und Ziele löschen?', 'Gelöscht werden Fahrtenbuch, letzte und häufige Ziele und die Rückfahrt. Zuhause, Schule, Favoriten und Einstellungen bleiben. Das lässt sich nicht rückgängig machen.', 'Löschen', () => { speicher.loescheFahrten(); speicher.loesche('rueckziel'); speicher.loesche('ausschnitt'); neuLaden(); zeigeEinstellungen(); });
-$('allesweg').onclick = () => frage('Wirklich alles löschen?', 'Alle Orte, Einstellungen, Sperren, das Fahrtenbuch und alles Gelernte werden gelöscht. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { speicher.loescheAlles(); neuLaden(); zeigeEinstellungen(); });
+$('allesweg').onclick = () => frage('Wirklich alles löschen?', 'Alle Orte, Einstellungen, Sperren, das Fahrtenbuch und alles Gelernte werden gelöscht. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { speicher.loescheAlles(); caches?.keys().then(n => n.filter(k => k.startsWith('45navi-daten')).forEach(k => caches.delete(k))).catch(() => {}); neuLaden(); zeigeEinstellungen(); });
 function neuLaden() { // Werte im Arbeitsspeicher nach Import oder Löschen auffrischen
   e = leseEinstellungen(); z.vmax = speicher.lies('vmax', AUTO.vmax); z.ton = speicher.lies('ton', true); z.faktor = speicher.lies('faktor', 1);
   karte.symbol({ art: e.symbol, farbe: e.farbe }); karte.ausrichtung = e.ausrichtung; setzeLicht(); zeigeSperren(); zeigeWieder(); zeigeStart();
@@ -629,15 +733,15 @@ function zeigeWieder() {
 
 // ---------- App-Wechsel, Netz, Start ----------
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return sichere();
-  setzeLicht();
+  if (document.hidden) { sperre.vergessen(); return sichere(); }
+  setzeLicht(); if (z.fahrt) ton?.resume?.();
   if (z.fahrt) { bleibWach(); if (!z.fahrt.probe) { ortung.aus(); ortung.an(); } zeigeFahrt(); } // iOS liefert nach der Pause sonst manchmal nichts mehr
   else { ortung.an(); zeigeAkkuknopf(); }
 });
 addEventListener('pagehide', sichere);
 for (const n of ['online', 'offline']) addEventListener(n, () => {
-  $('offline').hidden = !offline(); if (n === 'online') karte.nochmalLaden();
+  $('offline').hidden = !offline(); if (n === 'online') { karte.nochmalLaden(); if (!z.fahrt) verkehr.feldNeu(); }
   if (z.fahrt) { if (n === 'online') { z.fahrt.fehler = ''; z.fahrt.ablauf.letzteNeu = -Infinity; } zeigeFahrt(); }
 });
-richteBlaetterEin(); setzeLicht(); zeigeSperren(); zeigeWieder(); zeigeStart(); tafel.klein(true); ortung.an();
+richteBlaetterEin(); setzeLicht(); zeigeSperren(); zeigeWieder(); zeigeStart(); tafel.klein(true); ortung.an(); verkehr.neu();
 navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

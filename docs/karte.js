@@ -39,6 +39,18 @@ export function faerbe(stil, nacht) {
   return aus;
 }
 
+// Zeichen für Meldungen, selbst gemalt: rund-rot = Vollsperrung, Dreieck = Baustelle und Behinderung
+function zeichen(art) {
+  const c = document.createElement('canvas'); c.width = c.height = 60; const g = c.getContext('2d');
+  if (art === 'sperrung') { g.fillStyle = '#fff'; g.beginPath(); g.arc(30, 30, 28, 0, 7); g.fill(); g.strokeStyle = '#c1121c'; g.lineWidth = 9; g.beginPath(); g.arc(30, 30, 21, 0, 7); g.stroke(); }
+  else {
+    g.lineJoin = 'round'; g.beginPath(); g.moveTo(30, 9); g.lineTo(52, 48); g.lineTo(8, 48); g.closePath();
+    g.lineWidth = 15; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 9; g.strokeStyle = '#c1121c'; g.stroke(); g.fillStyle = '#fff'; g.fill();
+    g.fillStyle = '#1d1f21'; if (art === 'baustelle') { g.fillRect(21, 40, 18, 5); g.fillRect(28, 24, 4, 16); g.fillRect(22, 27, 16, 4); } else { g.fillRect(27.5, 22, 5, 15); g.fillRect(27.5, 40, 5, 5); }
+  }
+  return g.getImageData(0, 0, 60, 60);
+}
+
 const linie = punkte => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: punkte || [] } });
 const sammlung = features => ({ type: 'FeatureCollection', features });
 const kreis = ({ punkt, radius }) => { // Kreis in Metern als Vieleck
@@ -52,10 +64,10 @@ export function teilstueck(s, von, bis) {
 
 export class Karte {
   // beiTipp(punkt), beiZiehen(), beiRoute(index), beiSperre(sperre)
-  constructor(el, { nacht = false, mitte = [7.45, 51.51], zoom = 9.5, ausrichtung = 'fahrt', beiTipp, beiZiehen, beiRoute, beiSperre, beiDrehung, beiParkplatz } = {}) {
-    this.ruf = { beiTipp, beiZiehen, beiRoute, beiSperre, beiDrehung, beiParkplatz };
+  constructor(el, { nacht = false, mitte = [7.45, 51.51], zoom = 9.5, ausrichtung = 'fahrt', beiTipp, beiZiehen, beiRoute, beiSperre, beiDrehung, beiParkplatz, beiVerschoben, beiMeldung } = {}) {
+    this.ruf = { beiTipp, beiZiehen, beiRoute, beiSperre, beiDrehung, beiParkplatz, beiVerschoben, beiMeldung };
     this.nacht = nacht; this.ausrichtung = ausrichtung;
-    this.daten = { route: null, andere: [], fahrt: null, sperren: [], ziele: [], stellen: [], pfeil: null, genau: null, luft: null };
+    this.daten = { route: null, andere: [], fahrt: null, sperren: [], ziele: [], stellen: [], pfeil: null, genau: null, luft: null, verkehr: [], vorb: null };
     this.marken = {}; this.rand = { oben: 0, unten: 0, links: 0, rechts: 0 };
     this.ruhig = matchMedia('(prefers-reduced-motion: reduce)');
     this.m = new maplibregl.Map({ container: el, center: mitte, zoom, attributionControl: false, maxPitch: 60, fadeDuration: 150, dragRotate: true, pitchWithRotate: false,
@@ -66,6 +78,7 @@ export class Karte {
     this.m.on('rotate', () => this.ruf.beiDrehung?.(this.m.getBearing()));
     // Nur echte Finger lösen das Folgen, nicht unsere eigene Kamera
     for (const n of ['dragstart', 'zoomstart', 'rotatestart']) this.m.on(n, e => { if (e.originalEvent) this.gezogen(); });
+    this.m.on('moveend', e => { if (e.originalEvent) this.ruf.beiVerschoben?.(); });
     this.m.on('click', e => this.tipp(e));
     this.autoEl = document.createElement('div');
     this.auto = new maplibregl.Marker({ element: this.autoEl, rotationAlignment: 'map', pitchAlignment: 'map' });
@@ -94,7 +107,7 @@ export class Karte {
     const quelle = (id, data, mehr) => m.addSource(id, { type: 'geojson', data, ...mehr });
     const breite = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 9, a, 14, b, 18, c];
     const leer = sammlung([]);
-    for (const id of ['genau', 'sperren', 'ziele', 'andere', 'stellen', 'pfeil', 'luft']) quelle(id, leer);
+    for (const id of ['genau', 'sperren', 'ziele', 'andere', 'stellen', 'pfeil', 'luft', 'verkehr']) quelle(id, leer);
     quelle('route', linie(null), { lineMetrics: true });
     m.addLayer({ id: 'genau', type: 'fill', source: 'genau', paint: { 'fill-color': '#5b8fb0', 'fill-opacity': .16 } });
     m.addLayer({ id: 'ziele', type: 'line', source: 'ziele', layout: rund, paint: { 'line-color': this.nacht ? '#7fd1a3' : '#0a7d3c', 'line-width': breite(3, 5, 9), 'line-opacity': .8 } });
@@ -109,13 +122,17 @@ export class Karte {
     m.addLayer({ id: 'pfeil-spitze', type: 'fill', source: 'pfeil', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': SCHWARZ } });
     m.addLayer({ id: 'luft', type: 'line', source: 'luft', paint: { 'line-color': this.nacht ? '#d3d9dd' : SCHWARZ, 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
     m.addLayer({ id: 'sperren', type: 'fill', source: 'sperren', paint: { 'fill-color': '#c1121c', 'fill-opacity': .22 } });
+    m.addLayer({ id: 'verkehr-rand', type: 'line', source: 'verkehr', minzoom: 10.5, filter: ['==', ['geometry-type'], 'LineString'], layout: rund, paint: { 'line-color': '#fff', 'line-width': breite(4, 6, 12) } });
+    m.addLayer({ id: 'verkehr-linie', type: 'line', source: 'verkehr', minzoom: 10.5, filter: ['==', ['geometry-type'], 'LineString'], layout: rund, paint: { 'line-color': ['match', ['get', 'art'], 'sperrung', '#c1121c', '#e07a00'], 'line-width': breite(2.5, 4, 8) } });
+    for (const n of ['sperrung', 'baustelle', 'behinderung']) if (!m.hasImage('v-' + n)) m.addImage('v-' + n, zeichen(n), { pixelRatio: 2 });
+    m.addLayer({ id: 'verkehr', type: 'symbol', source: 'verkehr', minzoom: 11, filter: ['==', ['geometry-type'], 'Point'], layout: { 'icon-image': ['concat', 'v-', ['get', 'art']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 15, 1], 'icon-padding': 1, 'symbol-sort-key': ['match', ['get', 'art'], 'sperrung', 0, 'behinderung', 1, 2] } });
     this.bereit = true;
-    this.zeichneAlles(d);
+    this.zeichneAlles(d); if (d.vorb) this.zeigeVorbereitung(d.vorb, this.beiVorb);
   }
   zeichneAlles(d) {
     this.quelle('route', linie(d.route?.punkte)); this.quelle('andere', sammlung(d.andere.map((s, i) => ({ ...linie(s.punkte), properties: { nr: s.nr ?? i } }))));
     this.quelle('stellen', sammlung(d.stellen)); this.quelle('ziele', sammlung(d.ziele)); this.quelle('sperren', sammlung(d.sperren.map(kreis)));
-    this.quelle('pfeil', d.pfeil || sammlung([])); this.quelle('genau', d.genau ? kreis(d.genau) : sammlung([])); this.quelle('luft', linie(d.luft));
+    this.quelle('pfeil', d.pfeil || sammlung([])); this.quelle('genau', d.genau ? kreis(d.genau) : sammlung([])); this.quelle('luft', linie(d.luft)); this.quelle('verkehr', sammlung(d.verkehr));
     this.gefahren(this.meterZeigt ?? 0, true);
   }
   quelle(id, daten) { if (this.bereit) this.m.getSource(id)?.setData(daten); }
@@ -174,6 +191,55 @@ export class Karte {
     this.daten.sperren = liste; this.quelle('sperren', sammlung(liste.map(kreis)));
     for (const s of liste) this.marke('sperre' + s.id, s.punkt, 'gesperrt', '', 'Von dir gesperrt', () => this.ruf.beiSperre?.(s));
   }
+  // ---------- Suchtreffer ----------
+  // liste = [{ id, punkt, name, bild }], bild = fertiges SVG-Element
+  zeigeTreffer(liste, beiTipp) {
+    for (const x of this.marken.treffer || []) x.m.remove();
+    this.marken.treffer = liste.map(t => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'marke treffer'; el.setAttribute('aria-label', t.name); el.append(t.bild);
+      el.onclick = e => { e.stopPropagation(); beiTipp(t.id); };
+      return { id: t.id, el, punkt: t.punkt, m: new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(t.punkt).addTo(this.m) };
+    });
+  }
+  waehleTreffer(id) { for (const x of this.marken.treffer || []) { x.el.classList.toggle('an', x.id === id); x.el.setAttribute('aria-pressed', String(x.id === id)); } }
+  // Schwenkt nur, wenn der Punkt nicht im freien Feld liegt
+  holeInsBild(punkt, rand = 46) {
+    const p = this.m.project(punkt), c = this.m.getContainer(), { oben, unten, links, rechts } = this.rand;
+    if (p.x > links + rand && p.x < c.clientWidth - rechts - rand && p.y > oben + rand + 20 && p.y < c.clientHeight - unten - rand / 2) return;
+    this.m.easeTo({ center: punkt, padding: this.polster(.5), duration: this.ruhig.matches ? 0 : 450 });
+  }
+  // Mitte und Grenzen des sichtbaren, freien Feldes. ausschnitt = [süd, west, nord, ost]
+  feld() {
+    const c = this.m.getContainer(), { oben, unten, links, rechts } = this.rand, w = c.clientWidth - rechts, h = Math.max(oben + 60, c.clientHeight - unten);
+    const p = [[links, oben], [w, oben], [links, h], [w, h]].map(x => this.m.unproject(x)), m = this.m.unproject([(links + w) / 2, (oben + h) / 2]);
+    const lon = p.map(x => x.lng), lat = p.map(x => x.lat);
+    return { mitte: [m.lng, m.lat], ausschnitt: [Math.min(...lat), Math.min(...lon), Math.max(...lat), Math.max(...lon)], zoom: this.m.getZoom() };
+  }
+
+  // ---------- Verkehrsmeldungen ----------
+  zeigeVerkehr(meldungen) {
+    this.meldungen = meldungen.filter(m => m.punkt);
+    this.daten.verkehr = this.meldungen.flatMap((m, nr) => [...(m.linien || []).map(l => ({ ...linie(l), properties: { nr, art: m.art } })), { type: 'Feature', properties: { nr, art: m.art }, geometry: { type: 'Point', coordinates: m.punkt } }]);
+    this.quelle('verkehr', sammlung(this.daten.verkehr));
+  }
+
+  // ---------- Fahrtvorbereitung ----------
+  // Eigene Quelle und Ebenen, die es nur gibt, solange die Ansicht offen ist. punkte = [{ id, punkt, stufe }]
+  zeigeVorbereitung(punkte, beiTipp) {
+    this.raeumeVorbereitung(); this.daten.vorb = punkte; this.beiVorb = beiTipp;
+    if (!this.bereit) return;
+    const farbe = (a, b, c) => ['match', ['get', 'stufe'], 'bestaetigt', a, 'begrenzt', b, c];
+    this.m.addSource('vorb', { type: 'geojson', data: sammlung(punkte.map(p => ({ type: 'Feature', properties: { id: p.id, stufe: p.stufe }, geometry: { type: 'Point', coordinates: p.punkt } }))) });
+    this.m.addLayer({ id: 'vorb', type: 'circle', source: 'vorb', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 10], 'circle-color': farbe('#1560ac', GELB, '#ffffff'), 'circle-stroke-color': farbe('#ffffff', SCHWARZ, '#1560ac'), 'circle-stroke-width': 2.5 } });
+    this.m.addLayer({ id: 'vorb-an', type: 'circle', source: 'vorb', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': 17, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': this.nacht ? '#fff' : SCHWARZ, 'circle-stroke-width': 3 } });
+  }
+  waehleVorbereitung(id) { if (this.m.getLayer('vorb-an')) this.m.setFilter('vorb-an', ['==', ['get', 'id'], id ?? '']); }
+  raeumeVorbereitung() {
+    this.daten.vorb = null; this.beiVorb = null;
+    for (const l of ['vorb-an', 'vorb']) if (this.m.getLayer(l)) this.m.removeLayer(l);
+    if (this.m.getSource('vorb')) this.m.removeSource('vorb');
+  }
+
   zeigeParkplatz(punkt) { this.marke('parkplatz', punkt, 'parken', 'P', 'Dein geparktes Auto', () => this.ruf.beiParkplatz?.()); }
   zeigeLuftlinie(a, b) { this.daten.luft = a && b ? [a, b] : null; this.quelle('luft', linie(this.daten.luft)); }
   zeigeReichweite(ziele) {
@@ -277,8 +343,10 @@ export class Karte {
     if (e.originalEvent?.target?.closest?.('.marke')) return;
     const p = e.point, kasten = [[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]];
     if (this.bereit && this.m.getLayer('andere')) {
-      const f = this.m.queryRenderedFeatures(kasten, { layers: ['andere'] })[0];
-      if (f) return this.ruf.beiRoute?.(f.properties.nr);
+      const bei = l => this.m.getLayer(l) && this.m.queryRenderedFeatures(kasten, { layers: [l] })[0]?.properties;
+      const v = bei('vorb'); if (v) return this.beiVorb?.(v.id);
+      const f = bei('andere'); if (f) return this.ruf.beiRoute?.(f.nr);
+      const n = bei('verkehr') ?? bei('verkehr-linie'); if (n) return this.ruf.beiMeldung?.(this.meldungen[n.nr]);
     }
     this.ruf.beiTipp?.(e.lngLat.toArray());
   }
