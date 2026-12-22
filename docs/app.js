@@ -1,6 +1,6 @@
 // Oberfläche der 45er Navi: verbindet Karte, Routen, GPS, Ansagen, Reichweite und Speicher.
 import { suche, berechne, ordne, KONTAKT } from './dienste.js';
-import { abstand, nachpruefen } from './strecke.js';
+import { abstand, nachpruefen, sperreAufRest } from './strecke.js';
 import { GRENZEN } from './pruefung.js';
 import { sprich, stumm, entsperren } from './ansagen.js';
 import { FAHRZEUGE } from './fahrzeuge.js';
@@ -409,7 +409,8 @@ function neueMessung(m) {
   if (!l.daneben) f.fehler = '';
   bewege(l, m);
   if (l.angekommen) return beende(true);
-  if (f.ablauf.sollNeu()) neuRechnen();
+  if (f.umfahren) { f.umfahren = false; neuRechnen(true); }
+  else if (f.ablauf.sollNeu()) neuRechnen();
   zeigeFahrt();
 }
 function bewege(l, m) {
@@ -614,8 +615,11 @@ function zeigeWieder() {
   const rest = a.strecke ? `, noch ${alsKm(Math.max(0, a.strecke.laenge - (a.meter || 0)))} km` : '';
   w.replaceChildren(baue('b', {}, `Weiter nach ${a.ziel.name}?`), `Unterbrochen um ${alsUhr(a.zeit)} Uhr${rest}`, baue('div.reihe', {}, baue('button', { onclick: () => {
     w.hidden = true; z.ziel = a.ziel; z.start = null; z.zwischen = (a.zwischen || []).map((punkt, i) => ({ name: `Zwischenziel ${i + 1}`, punkt }));
-    const s = nachpruefen(a.strecke, a.meter || 0, speicher.sperren.liste()); z.routen = s ? [s] : []; z.wahl = 0;
-    if (s) losfahren({ strecke: s, alt: a }); else plane();
+    const s = nachpruefen(a.strecke); z.routen = s ? [s] : []; z.wahl = 0;
+    if (!s) return plane();
+    losfahren({ strecke: s, alt: a });
+    // neue Sperre auf dem Rest: die alte Linie zeigen und mit dem ersten Standort einen Umweg suchen
+    z.fahrt.umfahren = sperreAufRest(s, a.meter || 0, speicher.sperren.liste());
   } }, 'Weiterfahren'), baue('button', { onclick: () => { speicher.fahrt.verwerfe(); w.hidden = true; } }, 'Verwerfen')));
 }
 

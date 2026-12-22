@@ -178,6 +178,6 @@ test('Gespeicherte Strecke wird vor dem Weiterfahren neu geprüft', () => {
   assert.equal(S.nachpruefen(verboten), null);
   for (const kaputt of [null, {}, { ...lade(), abschnitte: undefined }, { ...lade(), abschnitte: [] }, { ...lade(), meter: [0] }]) assert.equal(S.nachpruefen(kaputt), null);
   const s = lade(), sperre = { punkt: S.punktBei(s, s.laenge / 2), radius: 30 };
-  assert.equal(S.nachpruefen(s, 0, [sperre]), null, 'neue Sperre auf dem Rest');
-  assert.ok(S.nachpruefen(lade(), s.laenge / 2 + 100, [sperre]), 'schon vorbeigefahren');
+  assert.ok(S.sperreAufRest(s, 0, [sperre]), 'neue Sperre auf dem Rest');
+  assert.ok(!S.sperreAufRest(s, s.laenge / 2 + 100, [sperre]), 'schon vorbeigefahren');
 });
