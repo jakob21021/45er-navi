@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as A from '../docs/ablauf.js';
+import { stellenZeile } from '../docs/ablauf.js';
 import { Ansager } from '../docs/ansagen.js';
 import { berechne } from '../docs/dienste.js';
 import { strecke, punkt } from './gps-hilfe.mjs';
@@ -198,4 +199,12 @@ test('Fahrtvorbereitung: vier klar getrennte Gruppen', () => {
   assert.equal(stufeVon(s({ verlaesslichkeit: 'widerspruechlich' })), 'moeglich');
   assert.equal(stufeVon(s({ dauer: 'begrenzt' })), 'begrenzt');
   assert.equal(stufeVon(s({ dauer: 'moeglich', verlaesslichkeit: 'amtlich' })), 'moeglich');
+});
+
+test('Messstellen am selben Ort unterscheiden sich in der Liste durch die Richtung', () => {
+  const s = { art: 'tempo', limit: 50 };
+  const a = stellenZeile({ ...s, richtung: 'Fahrtrichtung Nordwest' }), b = stellenZeile({ ...s, richtung: 'Fahrtrichtung Südost' });
+  assert.notEqual(a, b);
+  assert.equal(a, 'Geschwindigkeit, Tempo 50, Fahrtrichtung Nordwest');
+  assert.equal(stellenZeile({ art: 'x', limit: null, richtung: null }), 'Art unbekannt, Tempo unbekannt');
 });

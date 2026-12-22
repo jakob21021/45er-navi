@@ -2,7 +2,7 @@
  "hinweis": "Simulierte Standorte (Stadtmitte). Stand je Ort unter \"lauf\".",
  "orte": {
   "Castrop-Rauxel": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
    "sekunden": 1,
@@ -42,7 +42,7 @@
     {
      "frage": "REWE",
      "ok": true,
-     "treffer": 29,
+     "treffer": 28,
      "erster": "Rewe",
      "km": 4,
      "quelle": "osm"
@@ -107,10 +107,10 @@
    ]
   },
   "Bochum": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
-   "sekunden": 0,
+   "sekunden": 1,
    "zeilen": [
     {
      "frage": "Padel",
@@ -131,7 +131,7 @@
     {
      "frage": "McDonald's",
      "ok": true,
-     "treffer": 8,
+     "treffer": 7,
      "erster": "McDonald's",
      "km": 3.5,
      "quelle": "osm"
@@ -139,7 +139,7 @@
     {
      "frage": "Mecces",
      "ok": true,
-     "treffer": 8,
+     "treffer": 7,
      "erster": "McDonald's",
      "km": 3.5,
      "quelle": "osm"
@@ -212,7 +212,7 @@
    ]
   },
   "Dortmund": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
    "sekunden": 0,
@@ -252,7 +252,7 @@
     {
      "frage": "REWE",
      "ok": true,
-     "treffer": 27,
+     "treffer": 26,
      "erster": "REWE",
      "km": 0.2,
      "quelle": "osm"
@@ -317,7 +317,7 @@
    ]
   },
   "Herne": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
    "sekunden": 0,
@@ -422,7 +422,7 @@
    ]
   },
   "Recklinghausen": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
    "sekunden": 0,
@@ -462,7 +462,7 @@
     {
      "frage": "REWE",
      "ok": true,
-     "treffer": 9,
+     "treffer": 8,
      "erster": "Rewe Kramer",
      "km": 1.3,
      "quelle": "osm"
@@ -527,7 +527,7 @@
    ]
   },
   "Essen": {
-   "lauf": "2026-12-22T13:47",
+   "lauf": "2026-12-22T14:40",
    "verzeichnis": true,
    "anfragen": 0,
    "sekunden": 0,

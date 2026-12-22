@@ -167,6 +167,10 @@ export function neueSperrungen({ meldungen, strecke, ab, ziele, bekannt, jetzt =
   return { auf, neu: ohneZiele(alsSperren(auf, jetzt), ziele).sperren.filter(g => !bekannt.some(k => gleich(k, g))) };
 }
 
+// Kurzzeile einer Messstelle. Die Richtung steht dabei, sonst sehen zwei Anlagen am selben Ort wie ein doppelter Eintrag aus.
+const ART = { tempo: 'Geschwindigkeit', rotlicht: 'Rotlicht', 'rotlicht-tempo': 'Rotlicht und Geschwindigkeit', abschnitt: 'Abschnittskontrolle', mobil: 'Mobile Kontrolle' };
+export const stellenZeile = x => [ART[x.art] ?? 'Art unbekannt', x.limit != null ? `Tempo ${x.limit}` : 'Tempo unbekannt', x.richtung, x.tage && tageText(x.tage)].filter(Boolean).join(', ');
+
 // ---------- Tage ----------
 // Lange Tageslisten als Zeiträume: „Di., 22.12. bis Mo., 28.12., Mi., 30.12.“
 export function tageText(tage, tag = d => new Date(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })) {

@@ -1,245 +1,216 @@
-# Bericht: 45er Navi, Version 2.0
+# Bericht: 45er Navi, Version 3.0
 
-Stand: 22.12.2026, Branch `entwicklung`. **Nichts davon ist veröffentlicht.** (Nachtrag: Fehler 8 bis 11 kamen nach dem ersten Bericht dazu.)
+Stand: 22.12.2026, Branch `entwicklung-3`. **Version 3.0 ist nicht veröffentlicht.** Online ist weiter Version 2.0.
 
 ## Kurz gesagt
 
-- Die App läuft im Browser am PC. 155 automatische Tests sind grün.
-- Alles Ausprobieren war **am PC mit nachgestelltem GPS**. Routen, Suche, Karte und Wetter kamen von den echten Diensten.
+- 281 automatische Tests sind grün.
+- Ausprobiert wurde **nur am PC im Browser mit nachgestelltem GPS**. Karte, Routen und Dienste waren echt, alle Fahrten simuliert.
 - **Nichts wurde am iPhone, im Auto oder im Verkehr getestet.**
-- Meine Einschätzung: Für einen vorsichtigen ersten Test am iPhone kann man sie veröffentlichen. Für „ich verlasse mich darauf“ ist es zu früh.
+- Einschätzung: 3.0 ist reif für einen **vorsichtigen ersten Test am iPhone**. Um sich darauf zu verlassen, ist es zu früh.
+- Vor dem Veröffentlichen sind vier Dinge zu tun (Abschnitt 11).
 
-## 1. Ursprünglicher Stand
+## 1. Verbesserungen gegenüber 2.0
 
-Der erste Prototyp (auf `main`, noch online) konnte: Start und Ziel suchen, eine Route ohne Autobahn und Kraftfahrstraße rechnen, losfahren oder eine Probefahrt machen, Ansagen vorlesen, Tempo und Tempolimit zeigen, neu rechnen beim Verfahren und die Fahrzeit etwas dazulernen. Er bestand aus wenigen Dateien und hatte keinen Offline-Betrieb, keine Reichweite und keine gespeicherten Orte.
+- **Suche:** eigenes Ortsverzeichnis fürs Ruhrgebiet (rund 178 000 Einträge). Kategorien, Marken und Spitznamen („Mecces“), Tippfehler, „offene Apotheke“, ausdrückliche Orte („REWE Essen“). Fällt die Online-Suche aus, geht die Suche in der Region trotzdem.
+- **Suchergebnisse:** Karte und Liste, echte 45er-Fahrzeit für die ersten Treffer, „In diesem Bereich suchen“, Öffnungszeiten, ob das Ladekabel passt.
+- **Tempo:** Zeitlimits („werktags 7–18 Uhr 30“), Zonen, verkehrsberuhigte Bereiche, Vorankündigung, Warnton. Unbekannt bleibt „?“.
+- **Verkehr und Wetter:** Wetter- und Hochwasserwarnungen, Baustellen in drei Städten, gemeldete Vollsperrungen werden umfahren.
+- **Oberfläche:** neue Suchansicht, neue Einstellungen mit Schaltern.
 
-## 2. Gefundene und behobene Fehler
+## 2. Neue Funktionen
 
-Diese Fehler kamen beim Gesamttest heraus:
+- **Entlang der Route suchen** während der Fahrt, mit Umweg in Minuten und Zwischenstopp. Tippen geht nur im Stand.
+- **Fahrtvorbereitung:** bekannte Messstellen ansehen, **nur vor der Fahrt**. Beim Losfahren schließt sie sich und bleibt bis 5 Minuten Stillstand plus Bestätigung zu. Während der Fahrt gibt es dazu keine Anzeige, Marke oder Ansage.
 
-| Nr. | Was passierte | Behoben | Eigener Test |
+**Zum Recht (keine Rechtsberatung):** § 23 Abs. 1c StVO verbietet, während der Fahrt eine Funktion zu nutzen, die Verkehrsüberwachung anzeigt (75 €). Ob das Ansehen vor der Fahrt und eine App mit gesperrter Funktion sicher erlaubt sind, ist **nicht geklärt** (Quellen: [bericht/messstellen.md](bericht/messstellen.md)). Wer beim Fahren ohne GPS „Ich fahre nicht“ tippt, umgeht die Sperre.
+
+## 3. Suchdienste
+
+| Dienst | Aufgabe | Aktualität |
+|---|---|---|
+| Eigenes Ortsverzeichnis (OpenStreetMap) | Hauptquelle in der Region | Stand des letzten Datenbaus (21.12.2026) |
+| Photon (photon.komoot.io) | Ergänzung: Adressen, Ziele außerhalb | laufend, ohne Garantie |
+| Nominatim | nur wenn Photon ausfällt und man „Suchen“ tippt | laufend |
+
+## 4. Verkehrsdatenquellen
+
+| Quelle | Inhalt | Wie oft geholt |
+|---|---|---|
+| Deutscher Wetterdienst | Wetterwarnungen | höchstens alle 5 Minuten |
+| Länderübergreifendes Hochwasserportal | Hochwasserwarnungen | höchstens alle 10 Minuten |
+| Stadt Bochum, Stadt Herne | Baustellen mit Linie | höchstens alle 60 Minuten |
+| Stadt Dortmund | Baustellen als Punkt (nur Anzeige) | höchstens alle 60 Minuten |
+
+Unterwegs schaut die App alle 5 Minuten nach. Wegen des Zwischenspeichers kann eine **neue Sperrung erst nach bis zu rund einer Stunde** auffallen. Die Städte melden nur ganze Tage.
+
+## 5. Messstellendaten
+
+| Quelle | Inhalt | Aktualität |
+|---|---|---|
+| OpenStreetMap | feste Blitzer (739 in der Region: 687 Tempo, 47 Rotlicht, 5 beides) | Stand des Datenbaus, von Freiwilligen |
+| Stadt Bottrop | Verzeichnis fester und möglicher Stellen | bei jedem Öffnen; feste Anlagen dort als „nicht aktuell“ markiert |
+| Stadt Essen | angekündigte mobile Kontrollen je Tag (141 Einträge) | **Datei, muss wöchentlich von Hand neu geholt werden**; zuletzt 22.12.2026, Wochen 52 und 53 |
+
+Für Bochum, Dortmund, Herne, Gelsenkirchen und den Kreis Recklinghausen gibt es keine nutzbare Liste mobiler Kontrollen. **Kein Eintrag heißt nicht, dass nicht kontrolliert wird.** Straßennamen bei OSM-Blitzern sind aus der Lage abgeleitet und können falsch sein.
+
+## 6. Abdeckung im Ruhrgebiet
+
+Region der eigenen Daten: 51,0 bis 51,95 Nord und 6,4 bis 8,1 Ost. Außerhalb gibt es nur die Online-Suche. Im Süden (Regierungsbezirk Köln) und Westen (Niederlande) fehlen Teile.
+
+| Stadt | Restaurants | Supermärkte | Parkplätze | Ladepunkte | Messstellen | Baustellen |
+|---|---|---|---|---|---|---|
+| Bochum | 276 | 129 | 1761 | 175 | 19 | ja |
+| Dortmund | 415 | 203 | 3308 | 250 | 17 | ja (nur Punkte) |
+| Herne | 58 | 56 | 372 | 60 | 4 | ja |
+| Essen | 437 | 204 | 1602 | 394 | 22 | **nein** |
+| Recklinghausen | 85 | 43 | 480 | 45 | 2 | **nein** |
+| Castrop-Rauxel | 35 | 26 | 225 | 17 | 6 | **nein** |
+
+Zahlen aus den Kartendaten, nicht vor Ort geprüft. **Staus, Unfälle und kurzfristige Polizeisperrungen kennt die App nirgends.**
+
+**Laden:** Von rund 4 500 Ladestationen der Region haben laut OpenStreetMap nur 147 eine Haushaltssteckdose, rund 1 900 nur Typ 2 (Adapter nötig). „Passt“ heißt nur: der Stecker passt. Am eigenen Auto nachsehen, welches Kabel es hat.
+
+## 7. Untersuchte Datenanbieter
+
+| Anbieter | Wofür | Entscheidung | Grund |
 |---|---|---|---|
-| 1 | Beim Weiterfahren nach einem Neustart wurde die gespeicherte Route ungeprüft übernommen. Eine neue Sperre auf dem Weg blieb unbeachtet. | Die Route wird neu geprüft. Liegt eine Sperre auf dem Rest, sucht die App einen Umweg. | ja |
-| 2 | Wer mehr als etwa 100 m neben jeder Straße stand (Parkplatz, Park), löste alle 12 Sekunden eine neue Anfrage und Ansage aus. | Neu gerechnet wird erst nach 50 m Bewegung. | ja |
-| 3 | Bei wenig Akku lagen zwei Beschriftungen übereinander, und zwei Anzeigen nannten verschiedene Kilometer (14 und 13 km). | Beschriftung verschoben, überall derselbe Wert beim heutigen Wetter. | ja, für die Zahlen |
-| 4 | Nach „Weiterfahren“ fehlte die Außentemperatur. Die Reichweite war dadurch etwas zu hoch. | Temperatur wird auch dann geholt. | nein |
-| 5 | Die gestrichelte Linie zum Parkplatz blieb in der Routenansicht stehen. | Wird beim Planen entfernt. | nein |
-| 6 | Eine zweite Reichweitenberechnung brach die erste nicht ab, beide liefen weiter. | Die alte wird abgebrochen. | nein |
-| 7 | Datenschutztext und Quellenangaben waren unvollständig, die Lizenz zum BRouter-Profil fehlte. | Ergänzt. | – |
-| 8 | „Straße voraus gesperrt“ ohne Erfolg (offline, Dienst weg): Die Meldung verschwand bei der nächsten GPS-Messung, es wurde nicht neu versucht. Die Linie führte ohne Hinweis durch die Sperre. Dasselbe beim Weiterfahren. | Meldung bleibt, neue Versuche mit wachsender Pause, bis man vorbei ist. | ja |
-| 9 | Wurde gesperrt, während schon neu gerechnet wurde, kannte die laufende Anfrage die Sperre nicht. | Die laufende Anfrage wird abgebrochen und neu gestellt. | ja, für den Abbruch |
-| 10 | Ein neuer Versuch aus der gesperrten Stelle heraus hätte eine Route hindurch ohne Hinweis gebracht. | Der Hinweis bleibt, solange die Linie hindurchführt. | ja |
-| 11 | „Weiterfahren“ vor dem ersten GPS-Signal: Fehler in der Karte, weil das Autosymbol noch keinen Ort hatte. | Ort wird zuerst gesetzt. | ja |
+| OpenStreetMap (Auszüge von Geofabrik) | Orte, Straßen, Tempo, Blitzer | **genutzt** | frei (ODbL), ohne Abfragegrenze |
+| Photon | Suche | **genutzt** (Ergänzung) | kostenlos, ohne Schlüssel; keine Garantie |
+| Nominatim | Suche | **nur Ersatz** | keine Vorschläge beim Tippen erlaubt, 1 Anfrage/s |
+| Overpass | Kartenabfragen | nicht in der App | öffentliche Server überlastet |
+| Geoapify | Suche | nein | Schlüssel nötig |
+| Open-Meteo Geocoding | Ortssuche | nein | nur Orte und PLZ |
+| Open-Meteo Wetter | Temperatur | **genutzt** (abschaltbar) | frei für private Nutzung |
+| BRouter | Route | **genutzt** | frei, eigenes 45er-Profil |
+| OpenFreeMap | Karte | **genutzt** | frei |
+| Deutscher Wetterdienst | Warnungen | **genutzt** | CC BY 4.0, direkt abrufbar |
+| Hochwasserportal (LHP) | Hochwasser | **genutzt** | CC BY 4.0 |
+| Bochum Baustellen | Verkehr | **genutzt** | direkt abrufbar; **Lizenz widersprüchlich** |
+| Dortmund Baustellen | Verkehr | **genutzt** (nur Anzeige) | DL Zero 2.0, nur Punkte |
+| Herne Baustellen | Verkehr | **genutzt** | DL Zero 2.0 |
+| Gelsenkirchen Baustellen | Verkehr | nein | Download-Link lieferte Fehler 404 |
+| Essen, Kreis Recklinghausen Baustellen | Verkehr | keine | keinen offenen Datensatz gefunden (kurz gesucht) |
+| Mobilithek, NRW-Arbeitsstellen | Verkehr | nein | Konto und Freigabe nötig; wäre die beste Ergänzung |
+| Verkehr.NRW | Verkehr | nein | keine offene Schnittstelle, kein Auslesen |
+| Autobahn-API | Verkehr | nein | nur Autobahnen |
+| NINA / warnung.bund.de | Warnungen | nein | vom Browser aus nicht abrufbar |
+| Pegelonline | Wasserstände | nein | sagt nichts über Straßen |
+| Stadt Essen Open Data | mobile Kontrollen | **genutzt** (Wochendatei) | dl-de/by-2.0; vom Browser nicht abrufbar |
+| Stadt Bottrop | Blitzerstandorte | **genutzt** | dl-de/zero-2.0 |
+| Kreis Wesel, Stadt Wesel, Kreis Kleve | Verzeichnisse | nein | Randlage, Lizenz unklar oder Abruf gesperrt |
+| Stadt Bochum Pressetexte | mobile Kontrollen | nein | veraltet (2023), keine offene Lizenz |
+| Polizei NRW | mobile Kontrollen | nur Link | Abruf gesperrt |
+| SCDB.info, Blitzer.de, POIbase | Blitzerdaten | nein | Nutzungsbedingungen verbieten das |
 
-Die Fehler 8 und 9 hat die Sitzung aus Paket E beim Lesen des Codes gemeldet. Geprüft und behoben wurden sie danach, mit nachgestelltem GPS und abgeschaltetem Routendienst.
+Einzelheiten und Links: Ordner `bericht/`.
 
-Die Fehler 4 bis 6 liegen im Teil, der die Oberfläche verbindet (`app.js`). Dafür gibt es keine automatischen Tests.
+## 8. Lizenzen, Kosten, Datenschutz
 
-**Einmal beobachtet, nicht wiederholbar:** Nach mehrmaligem Neuladen standen die Einstellungen wieder auf den Grundwerten. Ein gezielter Versuch (exportieren, ändern, importieren, neu laden) speicherte alles richtig. Die Ursache ist offen. Am iPhone darauf achten.
+**Kosten: 0 €**, keine Schlüssel. Namensnennung steht in der App unter Einstellungen, „Datenschutz und Quellen“: OpenStreetMap (ODbL), OpenFreeMap/OpenMapTiles, MapLibre, BRouter (MIT), Photon, Nominatim, Open-Meteo, DWD und Hochwasserportal (CC BY 4.0), die Städte Bochum, Dortmund, Herne, Bottrop und Essen.
 
-**Ungeklärt:** In einem Testlauf meldete die Kartenbibliothek im Testfenster sehr oft denselben internen Fehler. Nach dem Neuladen und beim Wechsel zwischen Tag und Nacht kam er nicht wieder. Bleibt die Karte am iPhone einmal stehen, die App neu öffnen und das notieren.
+Gespeichert wird nur auf dem Gerät. Die Dienste bekommen die IP-Adresse; dazu brouter.de die Punkte der Route (Protokoll 2 Wochen), die Suche den gerundeten Standort, der Wetterdienst den Kartenkasten um die Strecke. Die Export-Datei enthält Adressen: nicht weitergeben.
 
-**Keine Fehler:** Eine schwarze Karte im Testfenster kam vom versteckten Fenster. Eine einzelne Fehlermeldung von brouter.de war Serverüberlastung, die App versucht es dann selbst noch einmal.
+Zwei Regeln bleiben: Wer OpenFreeMap einbaut, muss mindestens 18 sein. Die freien Server sind für wenig Nutzung gedacht, den Link also nicht breit verteilen.
 
-## 3. Wie eine Route berechnet wird
+## 9. Testergebnisse
 
-1. Die App schickt Start, Ziel und das eigene Fahrzeugprofil `auto45.brf` an den Dienst BRouter. Das Profil verbietet Autobahnen, Kraftfahrstraßen und gesperrte Wege.
-2. Die Antwort wird **in der App ein zweites Mal geprüft** (`docs/pruefung.js`), Abschnitt für Abschnitt nach den Kartendaten. Fehlen Daten zu einem Stück, gilt die Route als abgelehnt.
-3. Ist etwas verboten, setzt die App dort eine kleine Sperre und rechnet neu (höchstens 3-mal). Klappt es nicht, gibt es **keine** Route, sondern eine Meldung.
-4. Ergebnis ist „geprüft“ oder „unsicher“. Unsicher heißt zum Beispiel Privatweg, Feldweg oder vermutete Kraftfahrstraße. Solche Stellen werden auf der Karte markiert und unterwegs angesagt.
+### Im Browser am PC geprüft (GPS nachgestellt)
 
-Diesen Weg nehmen alle Routen: Start der Fahrt, Neuberechnung, Zwischenziele, Sperren, Rückfahrt und Reichweitenansicht. Eine gespeicherte Route wird vor dem Weiterfahren erneut geprüft. Ich habe im Code nach einem anderen Weg auf die Karte gesucht und keinen gefunden.
-
-## 4. Neue Funktionen
-
-- Bis zu vier Routenarten (schnell, kurz, sparsam, entspannt), Zwischenziele, eigene Sperrstellen
-- Neue Oberfläche: großes Tempo unten rechts („–“ bei schlechtem GPS), Abbiegeschild, Ankunft, Restzeit, Restweg, Reichweite
-- Straßennamen in den Ansagen (aus den Kartendaten), Ansagehäufigkeit, Tempowarnung
-- Reichweite schätzen mit Höhen und Temperatur, Ampel auch für die Rückfahrt, Reichweite auf der Karte in acht Richtungen, Lernen aus dem Akkustand
-- Zuhause, Schule, Favoriten, letzte Ziele, Parkplatz merken, Rückfahrt
-- Fahrtenbuch mit Statistik (aus, bis man es einschaltet)
-- Unterbrochene Fahrt fortsetzen, Start der App ohne Internet
-- Tag, Nacht, Querformat, Karte nach Norden oder Fahrtrichtung, Auto- oder Pfeilsymbol
-- Export, Import und Löschen aller Daten
-
-## 5. Eigene Ideen
-
-**Schon eingebaut:**
-- Die zweite Prüfung nach dem Routing, damit ein Fehler im Profil oder beim Server nicht durchrutscht.
-- Neuberechnung um verbotene Stellen herum, statt die Route nur abzulehnen.
-- Die Probefahrt schreibt nichts ins Fahrtenbuch und lernt nichts daraus.
-
-**Nur Vorschläge, nicht eingebaut:**
-- Nach den ersten Fahrten die Reichweitenschätzung mit dem echten Verbrauch vergleichen und die Annahmen in `docs/reichweite.js` anpassen.
-- Fehlende Kraftfahrstraßen direkt in OpenStreetMap nachtragen. Davon haben alle etwas.
-- Eine Liste „Stellen, die mir unterwegs komisch vorkamen“ zum späteren Nachsehen.
-
-## 6. Aufbau
-
-Reine Web-App ohne Framework und ohne Bauschritt. GitHub Pages liefert den Ordner `docs/` aus.
-
-```
-Bildschirm (app.js, oberflaeche.js, karte.js)
-   │
-Fahrtablauf (fahrt.js) ── GPS (gps.js) ── Ansagen (ansagen.js)
-   │
-Route holen (dienste.js) → Strecke bauen (strecke.js) → prüfen (pruefung.js)
-   │
-Reichweite (reichweite.js, fahrzeuge.js)   Speicher (speicher.js)   Offline (sw.js)
-```
-
-## 7. Dateien
-
-| Datei | Aufgabe |
+| Bereich | Ergebnis |
 |---|---|
-| `docs/index.html`, `style.css` | Seite, Aussehen, Datenschutztext |
-| `docs/app.js` | verbindet alles |
-| `docs/fahrt.js` | Ablauf der Fahrt: neu rechnen, Ankunft |
-| `docs/karte.js`, `fahrzeugsymbol.js`, `oberflaeche.js` | Karte, Fahrzeugsymbol, Blätter und Zähler |
-| `docs/dienste.js` | alle Anfragen ins Internet |
-| `docs/strecke.js`, `pruefung.js` | Strecke aufbauen, Sperre prüfen |
-| `docs/auto45.brf` | Fahrzeugprofil für BRouter |
-| `docs/gps.js`, `ansagen.js` | Tempo und Position, Sprache |
-| `docs/reichweite.js`, `fahrzeuge.js` | Reichweitenschätzung |
-| `docs/speicher.js`, `sw.js` | Daten auf dem Gerät, Offline-Betrieb |
-| `docs/manifest.webmanifest`, `icon.*` | App auf dem Home-Bildschirm |
-| `tests/` | automatische Tests, `tests/online/` mit echten Diensten |
-| `server.mjs` | kleiner Testserver für den PC |
-| `ARBEIT.md`, `PLATTFORM.md`, `FAHRZEUG.md`, `TESTSTRECKEN.md` | Bauplan, iPhone und Dienste, Fahrzeugdaten, Teststrecken |
+| Suche: Kategorie, Parkplatz am Stadion, „Laden“ (Rückfrage), sehr viele und keine Treffer | in Ordnung |
+| Standortwechsel Essen → Dortmund, „In diesem Bereich suchen“ | in Ordnung (ein neuer Standort gilt spätestens nach 30 s) |
+| Standort verboten, ohne Internet (nachgestellt) | verständliche Hinweise, Suche in geladenen Gegenden geht |
+| Route mit Alternativen, Probefahrt, Suche entlang der Route mit Zwischenstopp | in Ordnung |
+| Echtes Zeitlimit (werktags 7–18 Uhr 30, sonst 50) | nachmittags 30 mit Warnung, abends 50 ohne. Die Uhrzeit war verstellt |
+| Schlechtes GPS, Ortssprung, ausbleibende Messung | „–“ bzw. „GPS ist ungenau“, keine Warnung |
+| Unterbrochene Fahrt fortsetzen | in Ordnung |
+| Abgelaufene Meldung (nachgestellt) | wird nicht angezeigt |
+| Vollsperrung, erst während der Fahrt gemeldet (nachgestellt) | angesagt und umfahren |
+| Ausfall einer Verkehrs- oder Messstellenquelle | Hinweis „nicht erreichbar“ |
+| Fahrtvorbereitung: offen → losfahren | sofort zu, Liste leer, keine Ansage |
+| Fahrtvorbereitung nach Neuladen während der Fahrt | bleibt zu |
+| Doppelte Einträge | keine; zwei Anlagen am selben Ort sind jetzt an der Richtung erkennbar |
+| Schalter: Standortsuche, neu berechnen, Verkehr, Ansagen, Tempo, Limit, Warnton, beide Messstellen-Schalter | wirken |
+| Helligkeit, Fahrzeugsymbol, Routenart, Fahrtenbuch, „Daten aktualisieren“ | wirken |
+| Akku und Reichweite | in Ordnung |
+| Hell, dunkel, hochkant, quer, sehr lange Namen | nichts läuft aus dem Bild |
 
-## 8. Testergebnisse
+### Nur automatisch oder per Skript getestet
 
-„Ausprobiert“ heißt: im Browser am PC, mit nachgestelltem GPS.
-
-### Im Browser ausprobiert
-
-| Was | Ergebnis |
+| Bereich | Ergebnis |
 |---|---|
-| Suche, Ziel auf der Karte antippen, Routenwahl, Zwischenziel | in Ordnung |
-| Losfahren, Probefahrt, Ansagen (als Text mitgelesen), Ankunft | in Ordnung. Die Probefahrt schrieb nichts in den Speicher |
-| Tempo bei schlechtem und fehlendem GPS | „–“ mit Hinweis |
-| GPS verboten | verständliche Meldung, eigener Start möglich |
-| Offline während der Fahrt | alte Linie bleibt, keine Anfragen, danach neue Route |
-| Neustart mitten in der Fahrt | Weiterfahren ohne neue Anfrage (nach Fehler 11) |
-| Langes falsches Fahren | keine Dauerlast (nach Fehler 2) |
-| Niedriger Akku, Ampel gelb und rot, Rückfahrt nur mit Laden | in Ordnung (nach Fehler 3) |
-| Sperre setzen, umfahren, löschen | in Ordnung (nach Fehler 8 bis 10) |
-| Parkplatz, Rückfahrt, gemerkte Orte | in Ordnung |
-| Reichweitenansicht, einfach und hin und zurück | 8 Wege, mindestens 1 Sekunde Abstand |
-| Fahrtenbuch ein, Eintrag, Statistik, Lernen aus dem Akku | in Ordnung. Dauer und Schnitt waren unecht, weil die Position gesprungen wurde |
-| Alle Einstellungen, Export, Import, Löschen | in Ordnung (Export ohne echten Download) |
-| Norden-Modus, Zentrieren, automatisches Zurück | in Ordnung |
-| Unsichere Stelle auf der Karte | in Ordnung, Stelle künstlich eingefügt |
-| Alle Dienste blockiert | Meldung und „Nochmal versuchen“, keine Linie |
-| Hell, dunkel, hochkant (402×874), quer (874×402) | in Ordnung |
-| Weniger Bewegung | nur der Teil im Programmcode, nicht die Systemeinstellung |
-| Unterordner `/45er-navi/`, Start bei abgeschaltetem Server | in Ordnung |
-| Update vom alten Prototyp | alte Einstellungen kommen mit |
-
-### Nur durch automatische Tests abgedeckt
-
-| Was |
-|---|
-| Fahrtenbuch ausgeschaltet schreibt nichts |
-| Prüfregeln für verbotene Straßen im Einzelnen (Schilder, Einbahnstraße, Mindestgeschwindigkeit) |
-| Sonderfälle beim GPS-Filter und bei den Ansagezeiten |
+| Suchmatrix: 12 Anfragen in 6 Städten mit dem Ortsverzeichnis | 72 von 72 (richtiger Treffer unter den ersten drei; ob der Laden noch existiert, ist nicht geprüft) |
+| McDonald's Dortmund, Padel Bochum, REWE Essen, Eishalle Herne, Einkaufen, Schwimmen, Tanke | passende Treffer |
+| 45er-Sicherheit: 4 Teststrecken, 2 weitere mit Umfahrung und Zwischenstopp | keine Autobahn, keine Kraftfahrstraße, geprüft |
+| Tempo 50→30, 30→20, „Voraus gilt Tempo 30“, Umschalten um 17 Uhr | grün |
+| Einzelne Verkehrsschalter, Warnschalter „aus“, Lautstärke, Ansagehäufigkeit | grün, im Browser nicht oder nur teilweise ausprobiert |
 
 ### Nicht geprüft
 
-| Was |
-|---|
-| iPhone, Safari, „Zum Home-Bildschirm“ |
-| Echte Fahrt, echtes GPS, echter Akkuverbrauch |
-| Sprachausgabe zum Hören, Stummschalter, Bluetooth, Anruf |
-| Bildschirm wachhalten |
-| Karte ganz ohne Internet am iPhone |
+iPhone und Safari, echtes GPS, echte Fahrt, Stimme und Warnton zum Hören, Stummschalter, Bluetooth, Bildschirm an, Tastatur, Kameraränder, Datenmenge im Mobilfunk. Photon war beim Bauen lange nicht erreichbar, Ziele außerhalb der Region sind deshalb kaum geprüft. Wetter- und Hochwasserwarnungen gab es im Ruhrgebiet beim Testen nicht.
 
-## 9. Teststrecken
+### Beim Gesamttest behoben
 
-15 Strecken im Ruhrgebiet mit je bis zu vier Routenarten: **0 m Autobahn und 0 m Kraftfahrstraße laut Kartendaten.** Zum Vergleich fährt ein normales Auto-Profil mit „Autobahn vermeiden“ bei 5 von 15 Strecken über Kraftfahrstraßen. Diese Strecken sind berechnet, nicht gefahren. Alle Zahlen: [TESTSTRECKEN.md](TESTSTRECKEN.md).
+In der Fahrtvorbereitung sahen zwei Blitzer für entgegengesetzte Richtungen wie ein doppelter Eintrag aus. Die Richtung steht jetzt in der Liste (mit Test).
 
-In der fertigen App nachgerechnet, mit demselben Ergebnis:
+## 10. Einschränkungen
 
-| Strecke | km / min je Route | Prüfung |
-|---|---|---|
-| Lünen Hbf → Schwerte Bahnhof | 24,5/44 und 23,3/49 | geprüft |
-| Essen Hbf → Düsseldorf Hbf | 37,2/69, 36,7/71 und 39,1/83 | geprüft |
-| Hörde Bahnhof → Galopprennbahn | 6,5/18 und 6,3/19 | geprüft |
+- **Es gilt immer das Schild an der Straße.** Was in OpenStreetMap fehlt oder falsch ist, kennt die App nicht.
+- Auf Strecken mit vielen Abbiegungen haben Abbiegeansagen Vorrang: Von der Tempowarnung kommt dann manchmal nur der Ton. Zwischen zwei Warntönen liegen mindestens 20 Sekunden, auch wenn sich das Limit ändert.
+- Gemeldete Sperrungen werden nur umfahren, wenn die Stadt eine ausreichend lange Linie meldet. Die Alleestraße in Bochum war so ein Fall: nur angezeigt.
+- Die Reichweite ist eine Schätzung.
+- Bei gesperrtem iPhone oder anderer App im Vordergrund gibt es keine Navigation. Kein CarPlay.
+- Neue Routen brauchen Internet. Der freie Routendienst ist manchmal langsam.
+- Eine Suche nach einem seltenen Namen lädt das ganze Verzeichnis (rund 6 MB).
 
-## 10. Kosten
+## 11. Vor dem Veröffentlichen
 
-**0 €.** Alle Dienste sind frei und ohne Schlüssel. Kosten entstünden erst bei einer App aus dem App Store (Apple: 99 USD im Jahr) oder einem eigenen Server. Beides ist nicht nötig. Näheres in [PLATTFORM.md](PLATTFORM.md).
+1. Essener Ankündigungen neu holen: `node werkzeug/auswahl-messstellen.mjs --termine docs/daten/messstellen-termine.json`, danach wöchentlich.
+2. Kartendaten aktuell halten: [bericht/daten.md](bericht/daten.md), danach `node werkzeug/baue-ortsnamen.mjs`.
+3. Lizenz der Bochumer Baustellendaten klären (ein Portal sagt „CC Zero“, ein anderes „closed“) oder die Quelle abschalten.
+4. **Deine ausdrückliche Freigabe.** Erst dann `entwicklung-3` in `main` übernehmen und hochladen. Das Hochladen ist bis dahin absichtlich gesperrt.
 
-## 11. Datenschutz und Dienste
+## 12. Checkliste am iPhone
 
-| Dienst | Bekommt |
-|---|---|
-| brouter.de (Route) | IP, Start, Ziel, Zwischenziele, Sperrstellen, Fahrzeugprofil. Protokoll laut Betreiber 2 Wochen |
-| photon.komoot.io (Suche) | IP, Suchtext, groben Standort |
-| tiles.openfreemap.org (Karte) | IP, angesehenen Kartenausschnitt |
-| api.open-meteo.com (Temperatur, abschaltbar) | IP, Ort auf etwa 10 km genau |
-| GitHub Pages, unpkg.com | IP, angefragte Dateien |
-| valhalla1.openstreetmap.de | nichts, solange `KONTAKT` in `docs/dienste.js` leer ist |
+Erst nach dem Veröffentlichen. Nicht beim Fahren bedienen.
 
-Orte, Sperren, Akku und Fahrtenbuch bleiben auf dem Gerät. Die Export-Datei enthält Adressen: nicht weitergeben.
+- [ ] 10 Minuten warten, dann die App vom **Startbildschirm** ganz schließen und neu öffnen (sonst: Safari → Teilen → „Zum Home-Bildschirm“).
+- [ ] **Standort** erlauben, „Genauer Standort“ an.
+- [ ] Sind Zuhause, Schule und Einstellungen noch da? Die Tempowarnung einmal prüfen: War sie früher aus, bleibt sie aus.
+- [ ] **Tastatur:** Suchfeld antippen. Sieht man Treffer und Feld? Springt oder zoomt die Seite?
+- [ ] **Kameraränder:** hochkant und quer. Verdeckt die Kamera oder der Balken unten etwas?
+- [ ] Probefahrt: **Stimme** hörbar? Deutsch?
+- [ ] Einstellungen → „Anhören“: **Warnton** hörbar?
+- [ ] Beides mit **Stummschalter**, Musik und Bluetooth.
+- [ ] 5 Minuten nicht berühren: Bleibt der Bildschirm an? Sperren und entsperren: Geht es weiter?
+- [ ] Zu Fuß oder als Beifahrer: Tempo, Position, Ansagezeitpunkt, Tempolimit gegen die Schilder.
+- [ ] Fahrtvorbereitung öffnen, dann losgehen oder losfahren (als Beifahrer): Schließt sie sich?
+- [ ] Flugmodus, App neu öffnen: Startet sie, findet die Suche etwas in der Nähe?
+- [ ] Erste Fahrt nur auf bekannter Strecke. Akkustand vorher und nachher eintragen.
 
-Zwei Regeln der Dienste: Wer OpenFreeMap einbaut, muss mindestens 18 sein. Die freien Server sind für wenig Nutzung gedacht. Den Link also nicht breit verteilen.
+## 13. Empfehlungen
 
-## 12. Grenzen
+1. Sicherungskopie des Projekts anlegen: 3.0 liegt nur auf diesem PC.
+2. Veröffentlichen erst nach Abschnitt 11, dann die Checkliste.
+3. Das Holen der Essener Daten automatisieren oder die Quelle abschalten, wenn es niemand wöchentlich tut.
+4. Bei der Mobilithek den NRW-Baustellendatensatz beantragen (Essen, Recklinghausen).
+5. Fehlende Kraftfahrstraßen, Limits und Öffnungszeiten direkt in OpenStreetMap nachtragen.
 
-- Fehlt eine Kraftfahrstraße in OpenStreetMap, kennt die App sie nicht.
-- Mindestgeschwindigkeiten, zeitweise Sperren und Baustellen kennt sie nicht.
-- Die Reichweite ist eine **Schätzung**. Am Fahrzeug ist nichts nachgemessen.
-- Bei gesperrtem iPhone oder anderer App im Vordergrund gibt es keine Navigation.
-- Neue Routen und Suche brauchen Internet. Der freie Routendienst ist manchmal langsam oder überlastet.
-- Kein CarPlay, keine Staus.
-- **Es gilt immer das Schild an der Straße.**
+## Weiter gültig aus 2.0
 
-## 13. Test am iPhone (Checkliste)
-
-Erst möglich, wenn die App veröffentlicht ist. Nicht beim Fahren bedienen.
-
-- [ ] Nach dem Veröffentlichen 10 Minuten warten.
-- [ ] Adresse in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Danach nur vom Symbol starten. Wenn schon ein altes Symbol da ist: App ganz schließen und neu öffnen.
-- [ ] Standort erlauben, „Genauer Standort“ an.
-- [ ] Zuhause und Schule **erst in der installierten App** eintragen (Safari hat eigene Daten).
-- [ ] Route planen, Probefahrt: Ansage hörbar? Auch mit Stummschalter, Musik, Bluetooth.
-- [ ] 5 Minuten nicht berühren: Bleibt der Bildschirm an?
-- [ ] Sperrtaste drücken, nach 1 Minute entsperren: Geht es weiter?
-- [ ] Zu Fuß oder als Beifahrer: Stimmen Tempo, Position und Zeitpunkt der Ansagen?
-- [ ] Erste Fahrt nur auf einer Strecke, die du kennst. Jedes Schild selbst prüfen.
-- [ ] Akkustand vor und nach der Fahrt eintragen.
-- [ ] Flugmodus, App neu öffnen: Startet sie?
-- [ ] Nach einem Neustart: Sind Einstellungen und Orte noch da?
-- [ ] Export machen und in „Dateien“ sichern.
-
-## 14. Empfehlung zur Bereitstellung
-
-Bei GitHub Pages bleiben, als Web-App auf dem Home-Bildschirm. Keine native App, solange „Ansagen bei gesperrtem Bildschirm“ nicht wirklich fehlt.
-
-Zum Veröffentlichen muss `entwicklung` in `main` übernommen und hochgeladen werden. Das passiert erst auf deine ausdrückliche Entscheidung. Bis zu 10 Minuten lang zeigt die Seite dann noch die alte Version.
-
-## 15. Nächste Schritte, nach Wichtigkeit
-
-1. **Sicherungskopie** des Projekts anlegen. Der neue Stand liegt nur auf dem PC, nicht auf GitHub.
-2. Entscheiden, ob veröffentlicht wird.
-3. Checkliste am iPhone durchgehen.
-4. Einige Fahrten aufschreiben und die Reichweite vergleichen.
-5. Gefundene Kartenfehler in OpenStreetMap melden.
-6. Falls der freie Routendienst zu oft ausfällt: eigenen BRouter-Server überlegen ([PLATTFORM.md](PLATTFORM.md), Abschnitt 4).
+- **Route:** BRouter rechnet mit dem eigenen Profil `auto45.brf`, die App prüft jede Route ein zweites Mal Abschnitt für Abschnitt. Verbotenes wird umrechnet oder es gibt keine Route. Das gilt auch für Umfahrungen und Zwischenstopps.
+- 15 Teststrecken: [TESTSTRECKEN.md](TESTSTRECKEN.md). Fahrzeugdaten: [FAHRZEUG.md](FAHRZEUG.md). iPhone und Dienste: [PLATTFORM.md](PLATTFORM.md).
 
 ## Bilder
 
-Aufgenommen am PC in iPhone-Größe, mit nachgestelltem Standort (Dortmund) und erfundenem Akkustand. Die Fahrbilder stammen aus der Probefahrt.
+Am PC in iPhone-Größe, mit nachgestelltem Standort.
 
-| Start | Routenwahl | Reichweite |
+| Suche | Routenwahl | Einstellungen |
 |---|---|---|
-| ![Start](bilder/1-start.jpg) | ![Routenwahl](bilder/2-routenwahl.jpg) | ![Reichweite](bilder/6-reichweite.jpg) |
+| ![Suche](bilder/3.0-suche-karte-liste.jpg) | ![Routenwahl](bilder/3.0-routenwahl-hell.jpg) | ![Einstellungen](bilder/3.0-einstellungen.jpg) |
 
-| Fahrt hell | Fahrt dunkel |
+| Fahrtvorbereitung während der Fahrt | Fahrt quer, dunkel, zu schnell |
 |---|---|
-| ![Fahrt hell](bilder/3-fahrt-hell.jpg) | ![Fahrt dunkel](bilder/4-fahrt-dunkel.jpg) |
-
-Querformat:
-
-![Fahrt quer](bilder/5-fahrt-quer.jpg)
+| ![Gesperrt](bilder/3.0-vorbereitung-gesperrt.jpg) | ![Fahrt](bilder/3.0-fahrt-quer-dunkel.jpg) |

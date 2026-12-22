@@ -5,9 +5,8 @@ import { ladeMessstellen, HINWEIS } from './messstellen.js';
 import { abstand } from './strecke.js';
 import { alsUhr, alsWeg } from './fahrt.js';
 import { $, baue, bild } from './oberflaeche.js';
-import { stufeVon, tageText } from './ablauf.js';
+import { stufeVon, stellenZeile } from './ablauf.js';
 
-const ART = { tempo: 'Geschwindigkeit', rotlicht: 'Rotlicht', 'rotlicht-tempo': 'Rotlicht und Geschwindigkeit', abschnitt: 'Abschnittskontrolle', mobil: 'Mobile Kontrolle' };
 const GRUPPEN = { bestaetigt: ['Bestätigt', 'Feste Anlage, von der Stadt gemeldet.'], fest: ['Fest eingetragen', 'Feste Anlage laut OpenStreetMap, nicht amtlich bestätigt. Sie kann abgebaut oder verlegt sein.'], begrenzt: ['Zeitlich begrenzt angekündigt', 'Von der Stadt für diese Tage angekündigt, meist ohne genaue Stelle.'], moeglich: ['Möglich oder unvollständig', 'Mögliche Stellen aus Verzeichnissen der Städte oder widersprüchliche Angaben. Das ist keine Ankündigung, und es kann veraltet sein.'] };
 const VERLASS = { amtlich: 'Angabe der Stadt', gemeinschaft: 'Von Freiwilligen eingetragen, nicht amtlich geprüft', widerspruechlich: 'Quellen widersprechen sich' };
 const ZUSTAND = { ok: '', fehler: 'Abruf fehlgeschlagen', veraltet: 'veraltet', 'nicht eingerichtet': 'noch nicht eingerichtet' };
@@ -76,7 +75,7 @@ export function baueVorbereitung(app) {
   function eintrag(x, weit) {
     const ort = [x.ort, x.stadtteil && x.stadtteil !== x.ort && x.stadtteil].filter(Boolean).join(', '), an = x.id === wahl;
     return baue('div.fund' + (an ? '.an' : ''), { 'data-id': x.id }, baue('button.eintrag', { onclick: () => waehle(an ? null : x.id), 'aria-expanded': String(an) }, baue('i.punkt.' + stufeVon(x)), baue('span', {}, baue('b', {}, x.strasse || 'Straße unbekannt'), baue('small', {}, [ort || 'Ort unbekannt', x.punkt && `${alsWeg(weit)} Luftlinie`].filter(Boolean).join(', ')),
-      baue('small', {}, [ART[x.art] ?? 'Art unbekannt', x.limit != null ? `Tempo ${x.limit}` : 'Tempo unbekannt', x.tage && tageText(x.tage)].filter(Boolean).join(', ')))),
+      baue('small', {}, stellenZeile(x)))),
     an && baue('ul', {}, ...[VERLASS[x.verlaesslichkeit], x.dauer === 'moeglich' && 'Stelle aus dem Verzeichnis der Stadt, keine Ankündigung', x.richtung ?? 'Richtung unbekannt', !x.punkt && 'Genaue Lage nicht veröffentlicht', ...x.widersprueche, `Quelle: ${x.quellen.join(', ')}${x.stand ? `, Stand ${tag(x.stand)}` : ', Stand unbekannt'}`, x.unvollstaendig.length && `Es fehlt: ${x.unvollstaendig.join(', ')}`].filter(Boolean).map(t => baue('li', {}, t))));
   }
   function waehle(id) {
